@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>拼音冲刺 · Pinyin Rush · 体素恐龙打字</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+  :root{
+    --bg:#0d1020; --panel:rgba(16,20,40,.82); --line:rgba(255,255,255,.10);
+    --fg:#f2f6ff; --muted:#94a0c4; --gold:#ffc02e; --cyan:#5ef2ff; --green:#7be06a;
+    --pink:#ff6bd6; --font:"Trebuchet MS","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--font);color:var(--fg);-webkit-font-smoothing:antialiased}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  #gl{z-index:0} #fx{z-index:1;pointer-events:none} #ui{z-index:2}
+  #ui{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .pointer{pointer-events:auto}
+
+  /* ---------- 顶部 HUD ---------- */
+  #top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px 24px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;letter-spacing:.04em;text-shadow:0 2px 12px #000}
+  .brand .dot{width:11px;height:11px;background:var(--gold);box-shadow:0 0 16px var(--gold);transform:rotate(45deg)}
+  .brand em{font:400 11px var(--mono);color:var(--muted);letter-spacing:.16em;font-style:normal}
+  #stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 13px;backdrop-filter:blur(8px);min-width:86px}
+  .stat b{display:block;font:700 18px var(--mono);line-height:1.1}
+  .stat span{font-size:10px;color:var(--muted);letter-spacing:.1em}
+  .stat.hot b{color:var(--gold);text-shadow:0 0 14px var(--gold)}
+  .stat.cyan b{color:var(--cyan)}
+
+  /* ---------- 能量条 ---------- */
+  #energyWrap{position:absolute;top:76px;left:50%;transform:translateX(-50%);width:min(560px,72vw);text-align:center}
+  #energyLabel{font:700 11px var(--mono);letter-spacing:.22em;color:var(--muted);margin-bottom:6px;text-shadow:0 2px 8px #000}
+  #energyLabel b{color:var(--gold)}
+  #energyBar{height:16px;border:1px solid rgba(255,192,46,.42);border-radius:9px;background:rgba(8,10,24,.75);overflow:hidden;position:relative;box-shadow:0 4px 24px rgba(0,0,0,.5),inset 0 0 12px rgba(255,192,46,.08)}
+  #energyFill{height:100%;width:0%;background:linear-gradient(90deg,#39ff7a,#ffe14d 45%,#ff8a2e 78%,#ff4d6d);box-shadow:0 0 22px rgba(255,180,40,.8);transition:width .16s cubic-bezier(.2,.9,.3,1)}
+  #energyBar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 28px,rgba(0,0,0,.25) 28px 30px)}
+  #energyTicks{display:flex;justify-content:space-between;margin-top:5px;font:10px var(--mono);color:var(--muted)}
+  #speedTag{display:inline-block;margin-top:7px;font:700 12px var(--mono);letter-spacing:.14em;color:var(--cyan);text-shadow:0 0 12px var(--cyan);opacity:.9}
+
+  /* ---------- 打字面板 ---------- */
+  #typingPanel{position:absolute;left:50%;bottom:258px;transform:translateX(-50%);width:min(680px,88vw);
+    background:linear-gradient(180deg,rgba(18,23,48,.92),rgba(10,13,30,.94));border:1px solid rgba(120,180,255,.22);
+    border-radius:16px;padding:16px 22px 18px;backdrop-filter:blur(14px);box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 40px rgba(94,242,255,.08),inset 0 1px 0 rgba(255,255,255,.07)}
+  #typingPanel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:16px 0 0 16px;background:linear-gradient(180deg,var(--cyan),var(--pink));box-shadow:0 0 18px var(--cyan)}
+  .lessonRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+  #lessonName{font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--cyan)}
+  #lessonSub{font:11px var(--mono);color:var(--muted);letter-spacing:.08em}
+  #wordRow{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  #wordCn{font-size:34px;font-weight:800;letter-spacing:.06em;text-shadow:0 0 24px rgba(94,242,255,.35),0 3px 0 rgba(0,0,0,.5)}
+  #wordTip{font-size:12px;color:var(--muted)}
+  #pinyinLine{font:700 26px var(--mono);letter-spacing:.10em;display:flex;flex-wrap:wrap;gap:1px;min-height:36px;align-items:center}
+  .ch{position:relative;padding:2px 3px;border-radius:5px;color:#7f8cb5;transition:color .12s,transform .12s;text-shadow:none}
+  .ch.done{color:var(--green);text-shadow:0 0 14px rgba(123,224,106,.8)}
+  .ch.cur{color:#fff;background:linear-gradient(180deg,rgba(94,242,255,.32),rgba(94,242,255,.10));box-shadow:0 0 18px rgba(94,242,255,.55),inset 0 0 0 1px rgba(94,242,255,.8);transform:translateY(-2px) scale(1.10)}
+  .ch.err{color:#ff5d7a;background:rgba(255,77,109,.18);animation:shake .22s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  #inputLine{display:flex;align-items:center;gap:10px;margin-top:10px;height:30px}
+  #caret{width:2px;height:22px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:blink .7s steps(2) infinite}
+  @keyframes blink{50%{opacity:.15}}
+  #typed{font:700 18px var(--mono);letter-spacing:.14em;color:#fff;min-height:22px;text-shadow:0 0 12px rgba(94,242,255,.6)}
+  #hintText{font:11px var(--mono);color:var(--muted);margin-left:auto;white-space:nowrap}
+  #comboPop{position:absolute;right:18px;top:-16px;font:800 15px var(--mono);color:var(--gold);text-shadow:0 0 16px var(--gold);opacity:0;transform:translateY(8px)}
+  /* 指法徽章：提示当前该用哪只手 / 哪根手指 */
+  #fingerBadge{position:absolute;right:18px;top:14px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;
+    background:rgba(8,12,28,.72);border:1px solid rgba(94,242,255,.28);backdrop-filter:blur(6px);transition:border-color .18s,box-shadow .18s}
+  #fingerBadge .fb-hand{font:800 11px var(--font);letter-spacing:.08em;padding:2px 6px;border-radius:5px;color:#08121c;background:var(--cyan)}
+  #fingerBadge .fb-name{font:700 13px var(--font);color:var(--fg);min-width:52px}
+  #fingerBadge .fb-key{font:800 15px var(--mono);width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;
+    color:#08121c;background:var(--cyan);box-shadow:0 0 14px rgba(94,242,255,.6)}
+  #fingerBadge .fb-arrow{font:11px var(--mono);color:var(--muted)}
+
+  /* ---------- 键盘（SVG 整键盘 + 目标键高亮）---------- */
+  #keyboard{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(680px,96vw);height:238px;
+    user-select:none;pointer-events:none;background:linear-gradient(180deg,rgba(8,11,26,.06),rgba(8,11,26,.40) 46%,rgba(5,8,18,.74));border-radius:18px}
+  #kbdWrap{position:relative;width:100%;height:100%}
+  #handSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:.96}
+  #keyHint{position:absolute;bottom:2px;left:0;right:0;text-align:center;font:11px var(--mono);color:#c3cee8;letter-spacing:.06em;
+    text-shadow:0 2px 8px #000,0 0 6px #000;z-index:4}
+
+  /* ---------- 引导 / 教程 ---------- */
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(10,14,34,.55),rgba(4,6,16,.93));backdrop-filter:blur(3px)}
+  .overlay.hide{display:none}
+  .card{width:min(620px,90vw);background:linear-gradient(180deg,rgba(24,30,60,.96),rgba(12,16,36,.98));border:1px solid rgba(94,242,255,.28);
+    border-radius:20px;padding:30px 34px;box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 60px rgba(94,242,255,.10);text-align:center}
+  .card h1{font-size:34px;letter-spacing:.05em;margin-bottom:6px;text-shadow:0 0 28px rgba(94,242,255,.5)}
+  .card h1 em{font:400 13px var(--mono);color:var(--cyan);letter-spacing:.2em;font-style:normal;display:block;margin-top:6px}
+  .card p{color:var(--muted);font-size:13px;line-height:1.9;margin:16px 0}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 24px;text-align:left}
+  .step{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .step b{display:block;font:800 20px var(--mono);color:var(--gold);margin-bottom:6px}
+  .step span{font-size:11px;color:#b9c4e4;line-height:1.6}
+  .btn{display:inline-block;cursor:pointer;border:0;border-radius:12px;padding:13px 34px;font:800 15px var(--font);letter-spacing:.1em;
+    color:#08121c;background:linear-gradient(180deg,#8ff6ff,#39c8e8);box-shadow:0 6px 0 #146c88,0 10px 30px rgba(94,242,255,.35);transition:transform .1s,box-shadow .1s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #146c88,0 14px 36px rgba(94,242,255,.5)}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #146c88}
+  .btn.ghost{background:rgba(255,255,255,.08);color:var(--fg);box-shadow:0 4px 0 rgba(0,0,0,.4);margin-left:10px}
+  .card .foot{font:11px var(--mono);color:#6f7da6;margin-top:18px;letter-spacing:.06em}
+  #levelList{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0 6px}
+  .lv{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;padding:9px 14px;font-size:12px;color:#b9c4e4;min-width:110px}
+  .lv.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 20px rgba(255,192,46,.25);background:rgba(255,192,46,.08)}
+  .lv b{display:block;font:700 13px var(--mono);margin-bottom:2px}
+  #clearStats{display:flex;gap:22px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+  #clearStats div{font:12px var(--mono);color:var(--muted)}
+  #clearStats b{display:block;font-size:26px;color:var(--gold)}
+
+  /* ---------- 浮动文字 / 提示 ---------- */
+  #toasts{position:absolute;left:50%;top:130px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+  .toast{font:800 15px var(--font);letter-spacing:.08em;padding:7px 18px;border-radius:30px;background:rgba(12,16,36,.8);
+    border:1px solid var(--line);animation:toastIn 1.7s ease-out forwards;text-shadow:0 0 14px currentColor}
+  @keyframes toastIn{0%{opacity:0;transform:translateY(14px) scale(.85)}15%{opacity:1;transform:translateY(0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+  #bigWord{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:900 74px var(--font);letter-spacing:.08em;
+    color:#fff;text-shadow:0 0 30px var(--cyan),0 0 70px var(--cyan),0 6px 0 rgba(0,0,0,.5);opacity:0;pointer-events:none;white-space:nowrap}
+  #bigWord.go{animation:bigWord .6s cubic-bezier(.2,1.4,.4,1) forwards}
+  @keyframes bigWord{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+  #cornerBtns{position:absolute;right:22px;bottom:20px;display:flex;gap:8px}
+  .mini{cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:7px 12px;font:11px var(--mono);backdrop-filter:blur(6px)}
+  .mini:hover{color:var(--fg);border-color:var(--cyan)}
+  #loading{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    background:radial-gradient(ellipse at center,#2a3558,#10142a 70%);color:#fff;font:700 17px var(--font);transition:opacity .6s}
+  #loading.hide{opacity:0;pointer-events:none}
+  .spinner{width:46px;height:46px;border:5px solid rgba(255,255,255,.2);border-top-color:#7be06a;border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loadErr{font-size:12px;color:#ffb3b3;display:none}
+  @media (max-width:760px){
+    .key{width:30px;height:34px;font-size:12px} .key.wide{width:38px} .key small{display:none}
+    #keyboard{height:200px} #kbdWrap{--kbd-scale:.72} #typingPanel{bottom:230px;padding:12px 14px} #wordCn{font-size:24px} #pinyinLine{font-size:20px}
+    #fingerBadge{position:static;display:inline-flex;margin-top:8px}
+    .steps{grid-template-columns:repeat(2,1fr)} #energyWrap{top:70px}
+  }
+</style>
+<!-- 复用恐龙地下城的体素模型与姿态动画，保证风格一致 -->
+<script src="/static/dino/js/core.js"></script>
+<script src="/static/dino/js/rig.js"></script>
+<script src="/static/typing/js/data.js"></script>
+<script src="/static/typing/js/audio.js"></script>
+<script src="/static/typing/js/hands.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="ui">
+  <div id="top">
+    <div class="brand"><span class="dot"></span>拼音冲刺<em>PINYIN RUSH</em></div>
+    <div id="stats">
+      <div class="stat"><span>距离 DIST</span><b id="sDist">0 m</b></div>
+      <div class="stat"><span>连击 COMBO</span><b id="sCombo">0</b></div>
+      <div class="stat hot"><span>撞毁 SMASH</span><b id="sSmash">0</b></div>
+      <div class="stat cyan"><span>准确率 ACC</span><b id="sAcc">100%</b></div>
+      <div class="stat"><span>速度 WPM</span><b id="sWpm">0</b></div>
+    </div>
+  </div>
+
+  <div id="energyWrap">
+    <div id="energyLabel">恐龙能量 <b id="eNum">0</b> / 100　·　ENERGY DRIVE</div>
+    <div id="energyBar"><div id="energyFill"></div></div>
+    <div id="energyTicks"><span>慢走</span><span>加速</span><span>狂奔</span><span>暴走 MAX</span></div>
+    <div id="speedTag">◆ 待机 · 敲对拼音开始充能</div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="bigWord"></div>
+
+  <div id="typingPanel">
+    <div id="comboPop"></div>
+    <div id="fingerBadge"><span class="fb-hand">左手</span><span class="fb-name">左小指</span><span class="fb-arrow">→</span><span class="fb-key">A</span></div>
+    <div class="lessonRow"><span id="lessonName">第一课 · 认识键盘</span><span id="lessonSub">声母韵母 / 单音节</span></div>
+    <div id="wordRow"><span id="wordCn">啊</span><span id="wordTip">张口就是 a</span></div>
+    <div id="pinyinLine"></div>
+    <div id="inputLine"><span id="caret"></span><span id="typed"></span><span id="hintText">跟着高亮按键敲 · 大小写不限</span></div>
+  </div>
+
+  <div id="keyboard">
+    <div id="kbdWrap">
+      <svg id="handSvg" viewBox="0 0 660 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div id="keyHint">绿色高亮键 = 下一个要按的键 · 打满整词充能 · 停手恐龙就停</div>
+    </div>
+  </div>
+
+  <div id="cornerBtns">
+    <button class="mini pointer" id="btnSound">🔊 音效 开</button>
+    <button class="mini pointer" id="btnHelp">? 教程</button>
+    <button class="mini pointer" id="btnMenu">≡ 选关</button>
+  </div>
+
+  <!-- 开始 / 选关 -->
+  <div class="overlay" id="startOverlay">
+    <div class="card pointer">
+      <h1>拼音冲刺<em>PINYIN RUSH · 体素地牢打字</em></h1>
+      <p>敲对拼音，恐龙就有能量。能量越多跑得越快，一头撞碎路上的木箱、火药桶、神殿与要塞。<br>从单音节开始，一课一课变难，边玩边练键盘指法。</p>
+      <div class="steps">
+        <div class="step"><b>01</b><span>看中间的<b style="display:inline;color:#fff">词语</b>和拼音</span></div>
+        <div class="step"><b>02</b><span>下方键盘会<b style="display:inline;color:#fff">绿色高亮</b>下一个该按的键，并提示用哪根手指</span></div>
+        <div class="step"><b>03</b><span>敲完整个词 → <b style="display:inline;color:#7be06a">充能 + 加速</b></span></div>
+        <div class="step"><b>04</b><span>撞碎建筑 → 碎片、连击、酷炫特效</span></div>
+      </div>
+      <div id="levelList"></div>
+      <p style="margin:14px 0 20px;font-size:12px">也可以直接按 <b style="color:#fff">Enter</b> 开始 · <b style="color:#fff">Esc</b> 暂停 · <b style="color:#fff">Backspace</b> 退格</p>
+      <button class="btn" id="btnStart">开始打字 →</button>
+      <div class="foot">标准指法手位：左手 ASDF · 右手 JKL; · F1 教程 / F2 静音</div>
+    </div>
+  </div>
+
+  <!-- 通关 -->
+  <div class="overlay hide" id="clearOverlay">
+    <div class="card pointer">
+      <h1 id="clearTitle">课程完成！<em>LESSON CLEAR</em></h1>
+      <div id="clearStats"></div>
+      <p id="clearDesc">手指已经热起来了，下一课的词语会更长。</p>
+      <button class="btn" id="btnNext">下一课 →</button>
+      <button class="btn ghost" id="btnReplay">再练一次</button>
+      <div class="foot">按 Enter 继续</div>
+    </div>
+  </div>
+
+  <!-- 暂停 -->
+  <div class="overlay hide" id="pauseOverlay">
+    <div class="card pointer">
+      <h1>暂停中<em>PAUSED</em></h1>
+      <p>恐龙正在原地跺脚等你回来。</p>
+      <button class="btn" id="btnResume">继续打字</button>
+      <button class="btn ghost" id="btnQuit">回到选关</button>
+      <div class="foot">Esc / Enter 继续</div>
+    </div>
+  </div>
+
+  <!-- 教程 -->
+  <div class="overlay hide" id="helpOverlay">
+    <div class="card pointer">
+      <h1>新手引导<em>HOW TO PLAY</em></h1>
+      <div class="steps" style="grid-template-columns:repeat(2,1fr)">
+        <div class="step"><b>① 看</b><span>中间显示词语、拼音与释义；下方键盘把<b style="display:inline;color:#7be06a">下一个键</b>绿色高亮，并提示该用哪只手、哪根手指。</span></div>
+        <div class="step"><b>② 敲</b><span>按顺序敲字母。敲对变绿并溅出火花；敲错会抖动提示，<b style="display:inline;color:#fff">不重置进度</b>，改对继续即可。</span></div>
+        <div class="step"><b>③ 充能</b><span>敲完整个词立刻获得能量，能量越多恐龙跑得越快，撞碎建筑后还有额外能量与连击。</span></div>
+        <div class="step"><b>④ 进阶</b><span>四课从单音节到长句；能量会随时间缓慢衰减，所以要持续打字保持暴走状态。</span></div>
+      </div>
+      <button class="btn" id="btnHelpClose">明白了</button>
+      <div class="foot">小提示：Backspace 退格 · F1 教程 · F2 静音 · Esc 暂停</div>
+    </div>
+  </div>
+</div>
+
+<div id="loading"><div class="spinner"></div><div>正在加载 3D 体素地牢…</div><div id="loadErr">加载 three.js 失败，请检查网络后刷新</div></div>
+
+<script type="module" src="/static/typing/js/game.js"></script>
+<script>
+  setTimeout(function () { if (!window.__typing) document.getElementById("loadErr").style.display = "block"; }, 9000);
+</script>
+</body>
+</html>

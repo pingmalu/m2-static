@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>!function(){var p;try{p=localStorage.getItem('lab-theme')}catch(e){}if(p!=='light'&&p!=='dark')p='system';var d=p==='dark'||(p==='system'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.setAttribute('data-theme-pref',p);r.style.colorScheme=d?'dark':'light'}();</script>
+<script src="/static/theme/js/theme.js?v=20261208c" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日报工具 · 文本编号 & TODO</title>
+<style>
+  :root {
+    --bg: #f3f4f8;
+    --card: #ffffff;
+    --ink: #2b2d42;
+    --ink-2: #6b7280;
+    --line: #e6e8f0;
+    --primary: #5b6ee1;
+    --primary-soft: #eef0fc;
+    --success: #2fb380;
+    --danger: #e5646c;
+    --radius: 14px;
+    --shadow: 0 6px 24px rgba(43, 45, 66, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+    line-height: 1.6; margin: 0; padding: 32px 20px 48px;
+    background:
+      radial-gradient(900px 400px at 15% -5%, #e4e8fb 0%, transparent 60%),
+      radial-gradient(900px 400px at 90% 0%, #e9f6f0 0%, transparent 55%),
+      var(--bg);
+    min-height: 100vh; color: var(--ink);
+  }
+  .page-head { max-width: 1280px; margin: 0 auto 22px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .page-head .theme-slot { margin-left: auto; align-self: center; }
+  .page-head h1 { font-size: 24px; margin: 0; letter-spacing: .5px; }
+  .page-head p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .main-container { display: flex; gap: 24px; max-width: 1280px; margin: 0 auto; align-items: flex-start; }
+  .container { background: var(--card); padding: 26px 28px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .left-panel { flex: 1; min-width: 0; }
+  .right-panel { flex: 1.15; min-width: 0; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .panel-head h2 { font-size: 17px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .panel-head .ico { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; background: var(--primary-soft); }
+  .badge { font-size: 12px; font-weight: 600; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 2px 10px; }
+  .label { font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; color: var(--ink-2); font-size: 13px; }
+  .label .hint { font-weight: 400; font-size: 12px; color: #9aa0ae; }
+  textarea {
+    width: 100%; height: 190px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px;
+    font-size: 14px; font-family: inherit; resize: vertical; margin-bottom: 16px; color: var(--ink);
+    background: #fafbfe; transition: border-color .2s, box-shadow .2s;
+  }
+  textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91,110,225,.12); background: #fff; }
+  .controls { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  button:not(.lab-theme-toggle) {
+    padding: 9px 18px; border: none; border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: 600;
+    font-family: inherit; transition: background .15s, transform .1s, box-shadow .15s;
+  }
+  button:not(.lab-theme-toggle):active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #4c5fd6; box-shadow: 0 4px 12px rgba(91,110,225,.3); }
+  .btn-secondary { background: #f1f2f7; color: var(--ink); }
+  .btn-secondary:hover { background: #e6e8f0; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #27a173; box-shadow: 0 4px 12px rgba(47,179,128,.3); }
+  #output {
+    white-space: pre-wrap; background: #fafbfe; padding: 14px 16px; border: 1.5px solid var(--line);
+    border-radius: 10px; min-height: 110px; word-break: break-word; font-size: 14px;
+  }
+  #output.empty { color: #9aa0ae; display: flex; align-items: center; justify-content: center; }
+  /* TODO 列表 */
+  .todo-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .todo-table th {
+    background: #f7f8fc; color: var(--ink-2); padding: 10px 14px; text-align: left; font-weight: 600; font-size: 13px;
+    border-bottom: 1.5px solid var(--line);
+  }
+  .todo-table th:first-child { width: 28%; border-radius: 10px 0 0 0; }
+  .todo-table th:last-child { width: 92px; text-align: center; border-radius: 0 10px 0 0; }
+  .todo-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .todo-table tbody tr:last-child td { border-bottom: none; }
+  .todo-table tbody tr:hover { background: #fafbfe; }
+  .editable {
+    cursor: text; padding: 7px 10px; border-radius: 8px; min-height: 22px; font-size: 14px;
+    border: 1.5px solid transparent; transition: background .15s, border-color .15s; word-break: break-word; white-space: pre-wrap;
+  }
+  .editable:hover { background: #f1f2f7; }
+  .editable:empty::before { content: '点击编辑…'; color: #b3b8c4; }
+  .editable:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(91,110,225,.1); }
+  .btn-icon {
+    background: transparent; padding: 6px 8px; font-size: 14px; border-radius: 7px; line-height: 1;
+  }
+  .btn-icon.copy:hover { background: var(--primary-soft); }
+  .btn-icon.del:hover { background: #fdeef0; }
+  .action-cell { text-align: center; white-space: nowrap; }
+  .empty-state { text-align: center; padding: 42px 20px !important; color: #9aa0ae; font-size: 14px; }
+  .empty-state .big { font-size: 30px; display: block; margin-bottom: 8px; }
+  .todo-body { max-height: 430px; overflow-y: auto; }
+  .todo-body::-webkit-scrollbar { width: 8px; }
+  .todo-body::-webkit-scrollbar-track { background: transparent; }
+  .todo-body::-webkit-scrollbar-thumb { background: #d4d7e0; border-radius: 4px; }
+  .todo-body::-webkit-scrollbar-thumb:hover { background: #b9bdc9; }
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: rgba(43,45,66,.92); color: #fff; padding: 10px 22px; border-radius: 10px; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 1000; box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 960px) {
+    body { padding: 20px 12px 40px; }
+    .main-container { flex-direction: column; }
+    .left-panel, .right-panel { width: 100%; }
+  }
+  html[data-theme="dark"] {
+    --bg: #0f1117;
+    --card: #171a22;
+    --ink: #e8ecf4;
+    --ink-2: #9aa3b2;
+    --line: #282d3a;
+    --primary: #7c8cff;
+    --primary-soft: rgba(124, 140, 255, .16);
+    --success: #34c38f;
+    --danger: #f07178;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+  }
+  html[data-theme="dark"] body {
+    background:
+      radial-gradient(900px 400px at 15% -5%, rgba(124, 140, 255, .14) 0%, transparent 60%),
+      radial-gradient(900px 400px at 90% 0%, rgba(52, 195, 143, .10) 0%, transparent 55%),
+      var(--bg);
+  }
+  html[data-theme="dark"] .label .hint { color: #717a8c; }
+  html[data-theme="dark"] textarea { background: #11141b; }
+  html[data-theme="dark"] textarea:focus { background: #141821; box-shadow: 0 0 0 3px rgba(124, 140, 255, .2); }
+  html[data-theme="dark"] .btn-secondary { background: #222634; color: var(--ink); }
+  html[data-theme="dark"] .btn-secondary:hover { background: #2c3142; }
+  html[data-theme="dark"] #output { background: #11141b; }
+  html[data-theme="dark"] #output.empty { color: #6b7280; }
+  html[data-theme="dark"] .todo-table th { background: #1d212b; }
+  html[data-theme="dark"] .todo-table tbody tr:hover { background: #1c202a; }
+  html[data-theme="dark"] .editable:hover { background: #222634; }
+  html[data-theme="dark"] .editable:empty::before { color: #606878; }
+  html[data-theme="dark"] .editable:focus { background: #11141b; box-shadow: 0 0 0 3px rgba(124, 140, 255, .2); }
+  html[data-theme="dark"] .btn-icon.del:hover { background: rgba(240, 113, 120, .18); }
+  html[data-theme="dark"] .empty-state { color: #6b7280; }
+  html[data-theme="dark"] .todo-body::-webkit-scrollbar-thumb { background: #333949; }
+  html[data-theme="dark"] .todo-body::-webkit-scrollbar-thumb:hover { background: #454d62; }
+  html[data-theme="dark"] .toast { background: rgba(30, 34, 46, .95); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>🗒️ 日报工具</h1>
+  <p>文本自动重编号 · 待办事项管理（数据保存在本地浏览器）</p>
+  <span class="theme-slot" data-lab-theme-slot></span>
+</div>
+
+<div class="main-container">
+  <!-- 左侧：文本编号工具 -->
+  <div class="container left-panel">
+    <div class="panel-head">
+      <h2><span class="ico">📝</span>文本自动重编号</h2>
+      <span class="badge" id="lineCount">0 行</span>
+    </div>
+
+    <label class="label" for="inputText">输入原始文本 <span class="hint">粘贴后自动转换，空行自动过滤</span></label>
+    <textarea id="inputText" placeholder="请在此粘贴文本，例如：
+1. 例子一
+2、例子二
+(3) 例子三
+- 例子四"></textarea>
+
+    <div class="controls">
+      <button class="btn-primary" onclick="formatText()">立即转换</button>
+      <button class="btn-secondary" onclick="copyResult()">复制结果</button>
+      <button class="btn-secondary" onclick="clearAll()">清空</button>
+    </div>
+
+    <label class="label">转换结果</label>
+    <div id="output" class="empty">结果将显示在这里</div>
+  </div>
+
+  <!-- 右侧：TODO列表 -->
+  <div class="container right-panel">
+    <div class="panel-head">
+      <h2><span class="ico">📋</span>TODO 列表 <span class="badge" id="todoCount">0 项</span></h2>
+      <button class="btn-success" onclick="addTodo()">＋ 添加项目</button>
+    </div>
+
+    <table class="todo-table">
+      <thead>
+        <tr><th>名称</th><th>内容</th><th>操作</th></tr>
+      </thead>
+    </table>
+    <div class="todo-body">
+      <table class="todo-table">
+        <tbody id="todoBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+// ============ 通用 ============
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+/** 复制文本：clipboard API 优先，非安全上下文回退 execCommand */
+function copyText(text, okMsg) {
+  const done = () => showToast(okMsg || '已复制到剪贴板 ✓');
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    ok ? done() : showToast('复制失败，请手动选择复制');
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else fallback();
+}
+
+// ============ 文本编号工具 ============
+/** 只剥离行首的“列表标号”（1. / 1、/ (1) / 1) / - / * 等），
+ *  不会误伤 “3.5倍性能” 这类以小数开头的正文（点后是数字则不视为标号） */
+const LIST_MARKER = /^\s*(?:\d{1,3}[.、．:：](?!\d)|\d{1,3}[)）]|[（(]\d{1,3}[)）]|[-*•·])\s*/;
+
+function formatText() {
+  const input = document.getElementById('inputText').value;
+  const outputDiv = document.getElementById('output');
+  const lines = input.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  document.getElementById('lineCount').textContent = lines.length + ' 行';
+  if (!lines.length) {
+    outputDiv.textContent = '结果将显示在这里';
+    outputDiv.classList.add('empty');
+    return;
+  }
+  const result = lines.map((line, i) => `${i + 1}. ${line.replace(LIST_MARKER, '')}`);
+  outputDiv.textContent = result.join('\n');
+  outputDiv.classList.remove('empty');
+}
+
+function copyResult() {
+  const outputDiv = document.getElementById('output');
+  if (outputDiv.classList.contains('empty') || !outputDiv.textContent) { showToast('暂无可复制的结果'); return; }
+  copyText(outputDiv.textContent, '结果已复制到剪贴板 ✓');
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  formatText();
+  document.getElementById('inputText').focus();
+}
+
+// ============ TODO 列表（基于唯一 id，避免删除后 index 错位写坏数据） ============
+const STORAGE_KEY = 'todoList_v1';
+let todos = [];
+
+function loadTodos() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(t => t && typeof t === 'object').map((t, i) => ({
+      id: t.id || ('t' + Date.now() + '_' + i),
+      name: String(t.name || ''),
+      content: String(t.content || '')
+    }));
+  } catch (e) { console.warn('TODO 数据损坏，已重置', e); return []; }
+}
+function saveTodos() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(todos)); }
+  catch (e) { showToast('保存失败：浏览器存储不可用'); }
+}
+function findTodo(id) { return todos.find(t => t.id === id); }
+
+function renderTodos() {
+  const tbody = document.getElementById('todoBody');
+  document.getElementById('todoCount').textContent = todos.length + ' 项';
+  tbody.innerHTML = '';
+  if (!todos.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3; td.className = 'empty-state';
+    td.innerHTML = '<span class="big">🌱</span>暂无 TODO 项目，点击右上角按钮添加';
+    tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+  for (const todo of todos) {
+    const tr = document.createElement('tr');
+    tr.dataset.id = todo.id;
+    for (const field of ['name', 'content']) {
+      const td = document.createElement('td');
+      const div = document.createElement('div');
+      div.className = 'editable';
+      div.contentEditable = 'true';
+      div.dataset.field = field;
+      div.textContent = todo[field];
+      div.addEventListener('focus', () => { div.dataset.orig = div.innerText; div.dataset.cancel = ''; });
+      div.addEventListener('blur', () => {
+        const t = findTodo(todo.id);
+        if (!t) return;
+        if (div.dataset.cancel !== '1') {
+          const v = div.innerText.trim();
+          if (v !== t[field]) { t[field] = v; saveTodos(); }
+        }
+        div.textContent = t[field];
+      });
+      div.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); div.blur(); }
+        if (ev.key === 'Escape') { ev.preventDefault(); div.dataset.cancel = '1'; div.innerText = div.dataset.orig || ''; div.blur(); }
+      });
+      td.appendChild(div); tr.appendChild(td);
+    }
+    const td = document.createElement('td');
+    td.className = 'action-cell';
+    const btnCopy = document.createElement('button');
+    btnCopy.className = 'btn-icon copy'; btnCopy.title = '复制内容'; btnCopy.textContent = '📋';
+    btnCopy.addEventListener('click', () => {
+      const t = findTodo(todo.id);
+      if (!t) return;
+      const text = t.content || t.name;
+      if (!text) { showToast('该项目暂无内容'); return; }
+      copyText(text, '内容已复制 ✓');
+    });
+    const btnDel = document.createElement('button');
+    btnDel.className = 'btn-icon del'; btnDel.title = '删除'; btnDel.textContent = '🗑️';
+    btnDel.addEventListener('click', () => {
+      // 先让正在编辑的单元格落盘，再按 id 删除，避免 blur 写到错误条目
+      if (document.activeElement && document.activeElement.classList.contains('editable')) document.activeElement.blur();
+      todos = todos.filter(t => t.id !== todo.id);
+      saveTodos(); renderTodos(); showToast('已删除 ✓');
+    });
+    td.appendChild(btnCopy); td.appendChild(btnDel); tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+}
+
+function addTodo() {
+  const todo = { id: 't' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name: '新项目', content: '' };
+  todos.push(todo);
+  saveTodos(); renderTodos();
+  const cell = document.querySelector(`tr[data-id="${todo.id}"] .editable[data-field="name"]`);
+  if (cell) {
+    cell.scrollIntoView({ block: 'nearest' });
+    cell.focus();
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+  }
+}
+
+// ============ 初始化 ============
+document.addEventListener('DOMContentLoaded', () => {
+  todos = loadTodos();
+  renderTodos();
+  formatText();
+  // 粘贴/输入后自动转换（轻度防抖）
+  let debounce;
+  document.getElementById('inputText').addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(formatText, 250);
+  });
+});
+</script>
+</body>
+</html>

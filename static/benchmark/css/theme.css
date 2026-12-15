@@ -1,0 +1,206 @@
+/* ===== 深色模式下的导航栏：让黑色柔和过渡到页面底色 ===== */
+/* 原来顶部导航是 #252525→#0a0a0a 的纯黑灰渐变，底部几乎纯黑，
+   与页面深色背景 #121417 之间会形成一条很硬的黑边；这里把渐变收束到
+   页面底色，并把硬黑 box-shadow 换成低透明度柔和阴影。
+   注意：下面这些规则只作用于 html[data-theme="dark"]，浅色模式完全不变。 */
+
+html[data-theme="dark"] #menu2,
+html[data-theme="dark"] #menu2 ul li a,
+html[data-theme="dark"] #menu2 ul li a span.out {
+  background-color: #1b1e23;
+  background-image: linear-gradient(180deg, #22262d 0%, #1b1e23 55%, #171a1e 100%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* 下拉菜单的悬停态：比栏身略亮一点，不再从深灰跳到亮灰 */
+html[data-theme="dark"] #menu2 ul li a:hover {
+  color: #f2f4f7;
+  background-color: #2a3038;
+  background-image: none;
+}
+
+/* 当前页选中态（.cb）与下拉子菜单：与导航栏同一套深灰色阶 */
+html[data-theme="dark"] #menu2 ul li a.cb {
+  height: 31px;
+  line-height: 29px;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] #menu2 ul li ul {
+  background-color: #1c2026;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+html[data-theme="dark"] #menu2 ul li:hover ul li a {
+  color: #d7dce3;
+  background-color: #262b33;
+  background-image: none;
+}
+
+/* 顶层菜单是直接子项，悬停时也要压住通用渐变，统一成同一灰色阶 */
+html[data-theme="dark"] #menu2 ul > li:hover > a,
+html[data-theme="dark"] #menu2 ul > li.navmoon > a {
+  color: #f2f4f7;
+  background-color: #2a3038;
+  background-image: none;
+}
+
+html[data-theme="dark"] #menu2 ul li:hover ul li a:hover {
+  color: #fff;
+  background-color: #345a78;
+}
+
+/* 窄屏下菜单整块展开时，条目底色与栏身保持连续 */
+html[data-theme="dark"] #menu2 ul {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+@media only screen and (max-width: 1182px) {
+  html[data-theme="dark"] #menu2 ul li a span.out,
+  html[data-theme="dark"] #menu2 ul li:hover ul li a {
+    background-color: #262b33;
+    background-image: none;
+  }
+
+  html[data-theme="dark"] #menu2 ul li a.cb {
+    background-color: #2f3540 !important;
+    background-image: none !important;
+  }
+}
+
+#menu2 #theme-slot {
+  float: right;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  margin: 0 6px;
+}
+
+html[data-theme="dark"] body {
+  background-color: #121417;
+  color: #c9ced6;
+}
+
+html[data-theme="dark"] table {
+  background: #181b20;
+  color: #c9ced6;
+}
+
+html[data-theme="dark"] tbody tr:nth-child(2n-1):not(#chose_head) {
+  background-color: #1f2329;
+}
+
+html[data-theme="dark"] th {
+  background-color: #3a3f47;
+  color: #e6e6e6;
+}
+
+html[data-theme="dark"] tbody th,
+html[data-theme="dark"] #chose_head,
+html[data-theme="dark"] #chose_head th {
+  background-color: #1f7a57;
+  color: #eef6f2;
+}
+
+html[data-theme="dark"] tbody tr.linkstatus:hover {
+  background-color: rgba(46, 168, 121, 0.18);
+}
+
+html[data-theme="dark"] #center td div,
+html[data-theme="dark"] #left .bm-row .bm-bar {
+  background-color: #23415e;
+  color: #c9d6e3;
+}
+
+html[data-theme="dark"] #left .bm-vlist,
+html[data-theme="dark"] #left .bm-row {
+  background: #181b20;
+  color: #c9ced6;
+}
+
+html[data-theme="dark"] #left .bm-row.bm-odd {
+  background: #1f2329;
+}
+
+html[data-theme="dark"] #left .bm-row:active {
+  background: #2a3f55;
+}
+
+html[data-theme="dark"] #left .bm-head-sticky {
+  background: #3a3f47;
+  color: #e6e6e6;
+}
+
+html[data-theme="dark"] #chose_list td div {
+  background-color: #1d6f63;
+  color: #e0fff9;
+}
+
+html[data-theme="dark"] #chose_list tr.chose_one.chose_flash td {
+  -webkit-animation: choseRowFlashDark 0.65s ease-in-out;
+  animation: choseRowFlashDark 0.65s ease-in-out;
+}
+
+html[data-theme="dark"] #chose_list tr.chose_one.chose_flash td div {
+  -webkit-animation: choseBarFlashDark 0.65s ease-in-out;
+  animation: choseBarFlashDark 0.65s ease-in-out;
+}
+
+@-webkit-keyframes choseRowFlashDark {
+  0%, 100% { background-color: transparent; }
+  20%, 65% { background-color: rgba(251, 191, 36, 0.24); }
+  42% { background-color: transparent; }
+}
+
+@keyframes choseRowFlashDark {
+  0%, 100% { background-color: transparent; }
+  20%, 65% { background-color: rgba(251, 191, 36, 0.24); }
+  42% { background-color: transparent; }
+}
+
+@-webkit-keyframes choseBarFlashDark {
+  0%, 100% { background-color: #1d6f63; }
+  20%, 65% { background-color: #8a6d1b; }
+  42% { background-color: #1d6f63; }
+}
+
+@keyframes choseBarFlashDark {
+  0%, 100% { background-color: #1d6f63; }
+  20%, 65% { background-color: #8a6d1b; }
+  42% { background-color: #1d6f63; }
+}
+
+html[data-theme="dark"] #head a {
+  color: #b8bec7;
+  text-shadow: none;
+}
+
+html[data-theme="dark"] #right {
+  border-left-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] #renew_list,
+html[data-theme="dark"] #renew_list pre {
+  color: #9ba3af;
+}
+
+/* 说明栏小标题（使用说明 / 更新历史）在深色下用亮一点的颜色 */
+html[data-theme="dark"] #renew_list h4 {
+  color: #d6dbe3;
+}
+html[data-theme="dark"] #renew_list p {
+  color: #9ba3af;
+}
+
+html[data-theme="dark"] .sticky-wrap .sticky-intersect th {
+  background-color: #2f343c;
+  color: #e6e6e6;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background-color: rgba(255, 255, 255, 0.05);
+}

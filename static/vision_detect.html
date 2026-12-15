@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <script>!function(){var p;try{p=localStorage.getItem('lab-theme')}catch(e){}if(p!=='light'&&p!=='dark')p='system';var d=p==='dark'||(p==='system'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.setAttribute('data-theme-pref',p);r.style.colorScheme=d?'dark':'light'}();</script>
+    <script src="/static/theme/js/theme.js?v=20261208c" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视觉检测 AI OS — Browser-Native AI Operating System</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/static/css/vision_detect.css?v=20261208a">
+</head>
+
+<body>
+    <!-- 启动画面（内核初始化完成后淡出） -->
+    <div class="splash" id="splash" aria-hidden="true">
+        <div class="splash-ring"></div>
+        <div class="splash-logo">VISION AI OS</div>
+        <div class="splash-sub">Initializing vision kernel</div>
+        <div class="splash-bar"><i></i></div>
+    </div>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-left">
+            <a href="/" class="back-link">← 首页</a>
+            <a class="logo" href="/vision_detect">
+                <span class="logo-mark">⚡</span>
+                <span class="logo-text">
+                    <span class="logo-title">VISION AI OS</span>
+                    <span class="logo-sub">Browser-Native Inference</span>
+                </span>
+            </a>
+        </div>
+        <div class="header-right">
+            <span data-lab-theme-slot></span>
+            <span class="header-clock" id="headerClock">--:--:--</span>
+            <span class="status-badge status-online" id="statusBadge">System Ready</span>
+        </div>
+    </div>
+
+    <!-- APP LAYOUT -->
+    <div class="app">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">输入源</div>
+                <button class="sidebar-btn active" data-mode="webcam" onclick="setMode('webcam')"><span
+                        class="icon">📷</span>摄像头<span class="badge">LIVE</span></button>
+                <button class="sidebar-btn" data-mode="image" onclick="setMode('image')"><span
+                        class="icon">🖼️</span>图片检测</button>
+                <button class="sidebar-btn" data-mode="video" onclick="setMode('video')"><span
+                        class="icon">🎬</span>视频文件</button>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-title">AI 模型</div>
+                <button class="sidebar-btn active" id="model-object" onclick="toggleModel('object')"><span
+                        class="icon">🎯</span>目标检测 (COCO 80类)<span class="badge on">ON</span></button>
+                <button class="sidebar-btn" id="model-face" onclick="toggleModel('face')"><span
+                        class="icon">🙂</span>人脸跟踪<span class="badge">OFF</span></button>
+                <button class="sidebar-btn" id="model-gesture" onclick="toggleModel('gesture')"><span
+                        class="icon">✋</span>手势识别<span class="badge">OFF</span></button>
+                <button class="sidebar-btn" id="model-hand" onclick="toggleModel('hand')"><span
+                        class="icon">🖐️</span>手部关节 (21点)<span class="badge">OFF</span></button>
+                <div class="sidebar-hint">模型按需从 CDN 下载，首次启用需要几秒。可同时启用多个模型。</div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-title">推理引擎</div>
+                <div class="spec" id="engineInfo">
+                    <div class="spec-row"><span>运行时</span><span class="c-cyan">MediaPipe Tasks</span></div>
+                    <div class="spec-row"><span>委托</span><span class="c-green" id="backendLabel">检测中...</span></div>
+                    <div class="spec-row"><span>精度</span><span class="c-amber">FP16</span></div>
+                    <div class="spec-row"><span>推理输入</span><span class="c-cyan" id="inferSizeLabel">--</span></div>
+                    <div class="spec-row"><span>已加载模型</span><span id="loadedModelsLabel">0 / 4</span></div>
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-title">应用插件</div>
+                <button class="sidebar-btn active" id="plugin-overlay" onclick="togglePlugin('overlay')"><span
+                        class="icon">📦</span>检测覆层渲染<span class="badge on">ON</span></button>
+                <button class="sidebar-btn" id="plugin-stats" onclick="togglePlugin('stats')"><span
+                        class="icon">📊</span>统计分析面板<span class="badge">OFF</span></button>
+                <button class="sidebar-btn" id="plugin-record" onclick="togglePlugin('record')"><span
+                        class="icon">💾</span>录制工具<span class="badge">OFF</span></button>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-group">
+                    <button class="btn btn-primary" id="btnStart" onclick="toggleInference()">▶ 启动推理</button>
+                    <button class="btn btn-danger" id="btnStop" onclick="stopInference()" style="display:none">⏹
+                        停止</button>
+                    <label class="btn" style="cursor:pointer" id="uploadLabel">
+                        📁 上传文件
+                        <input type="file" id="fileInput" accept="image/*,video/*" style="display:none"
+                            onchange="handleFileUpload(event)">
+                    </label>
+                </div>
+                <div class="target-group">
+                    <input class="target-input" id="targetInput" list="cocoList"
+                        placeholder="🎯 指定目标物体：如 person、杯子、cell phone（逗号分隔，留空=检测全部）" autocomplete="off">
+                    <datalist id="cocoList"></datalist>
+                    <label class="check-label" title="仅显示指定目标，隐藏其他物体"><input type="checkbox" id="onlyTarget"
+                            onchange="updateOnlyTarget()">只显示目标</label>
+                </div>
+                <div class="toolbar-group">
+                    <select class="select-control" id="confidenceThreshold" onchange="updateThreshold()">
+                        <option value="0.25">置信度 ≥ 25%</option>
+                        <option value="0.4">置信度 ≥ 40%</option>
+                        <option value="0.5" selected>置信度 ≥ 50%</option>
+                        <option value="0.75">置信度 ≥ 75%</option>
+                    </select>
+                    <select class="select-control" id="resolutionSelect" onchange="updateResolution()"
+                        title="推理输入的最长边，越小越快">
+                        <option value="0">推理尺寸: 原始</option>
+                        <option value="640" selected>推理尺寸: 640</option>
+                        <option value="416">推理尺寸: 416</option>
+                        <option value="320">推理尺寸: 320</option>
+                    </select>
+                    <button class="btn btn-sm active" id="btnMirror" onclick="toggleMirror()"
+                        title="摄像头画面水平镜像（自拍视角）">🪞 镜像</button>
+                    <button class="btn btn-sm" onclick="toggleRightPanel()">📋 检测列表</button>
+                </div>
+                <div class="target-chips" id="targetChips" style="width:100%;display:none"></div>
+            </div>
+
+            <!-- VIEWPORT -->
+            <div class="viewport" id="viewport">
+                <canvas id="displayCanvas" width="1280" height="720"></canvas>
+                <!-- 四角 HUD 边框 / 扫描线 / 左上角状态标签 -->
+                <div class="frame"><i></i><i></i><i></i><i></i></div>
+                <div class="scanline"></div>
+                <div class="vp-tag"><span class="dot"></span><span id="vpTagText">LIVE</span></div>
+                <div class="placeholder" id="placeholder">
+                    <div class="radar"><span class="cross"></span><div class="icon-lg">🔬</div></div>
+                    <h3>Vision AI OS — 就绪</h3>
+                    <p>选择输入源并启动推理引擎。支持摄像头实时检测、图片分析和视频文件处理。在上方输入框指定要识别的物体；摄像头模式可开启人脸跟踪、手势识别与手部关节识别。拖放图片/视频到此区域快速检测。
+                    </p>
+                    <div class="kbd-row">
+                        <span class="kbd">COCO 80 CLASSES</span>
+                        <span class="kbd">FACE TRACKING</span>
+                        <span class="kbd">21-PT HAND</span>
+                        <span class="kbd">GESTURE</span>
+                        <span class="kbd">WebGL GPU</span>
+                    </div>
+                </div>
+                <!-- HUD Telemetry Overlay -->
+                <div class="hud" id="hud" style="display:none">
+                    <div class="hud-title">📊 系统遥测</div>
+                    <div class="hud-row"><span>渲染 FPS</span><span class="hud-val good" id="hudFps">0</span></div>
+                    <div class="hud-row"><span>推理 FPS</span><span class="hud-val" id="hudInferFps">0</span></div>
+                    <div class="hud-row"><span>推理延迟</span><span class="hud-val" id="hudLatency">--ms</span></div>
+                    <div class="hud-row"><span>推理委托</span><span class="hud-val" id="hudBackend">--</span></div>
+                    <div class="hud-row"><span>跳帧率</span><span class="hud-val good" id="hudDrop">0%</span></div>
+                    <div class="hud-row"><span>物体 / 目标命中</span><span class="hud-val" id="hudDetections">0 /
+                            0</span></div>
+                    <div class="hud-row"><span>人脸 / 手</span><span class="hud-val" id="hudFaceHand">0 / 0</span></div>
+                    <div class="hud-row"><span>内存使用</span><span class="hud-val" id="hudMemory">--</span></div>
+                    <div class="hud-row"><span>运行时间</span><span class="hud-val" id="hudUptime">0s</span></div>
+                </div>
+                <!-- Drop Zone -->
+                <div class="drop-zone" id="dropZone"><span class="drop-zone-text">🖼️ 释放图片 / 视频开始检测</span></div>
+            </div>
+
+            <!-- BOTTOM PANEL -->
+            <div class="bottom-panel">
+                <div class="panel-tabs">
+                    <button class="panel-tab active" onclick="switchTab(this,'logPanel')">📝 系统日志</button>
+                    <button class="panel-tab" onclick="switchTab(this,'perfPanel')">📈 性能</button>
+                    <button class="panel-tab" onclick="switchTab(this,'pluginPanel')">🧩 插件</button>
+                    <button class="panel-tab" onclick="switchTab(this,'networkPanel')">🌐 联邦学习</button>
+                </div>
+                <div class="panel-content" id="logPanel"></div>
+                <div class="panel-content" id="perfPanel" style="display:none"></div>
+                <div class="panel-content" id="pluginPanel" style="display:none"></div>
+                <div class="panel-content" id="networkPanel" style="display:none"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL - Detection Results -->
+        <div class="right-panel show" id="rightPanel">
+            <div class="sidebar-section">
+                <div class="sidebar-title">检测结果</div>
+            </div>
+            <div id="detectionList"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+           Vision AI OS — 浏览器原生视觉检测系统
+           推理后端：MediaPipe Tasks Vision（WASM + WebGL GPU 委托）
+           ============================================================ */
+
+        // ── 运行时与模型配置（如需镜像加速，可修改这两个地址）──
+        const MP_VERSION = '1.2.2';
+        const MP_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+        const MODEL_BASE = 'https://storage.googleapis.com/mediapipe-models';
+
+        // 模型规格：id → { 名称, 库中类名, 模型地址, 创建选项 }
+        const MODEL_SPECS = {
+            object: {
+                name: '目标检测 (EfficientDet-Lite0)', cls: 'ObjectDetector',
+                url: `${MODEL_BASE}/object_detector/efficientdet_lite0/float16/latest/efficientdet_lite0.tflite`,
+                options: { scoreThreshold: 0.2, maxResults: 25 }
+            },
+            face: {
+                name: '人脸跟踪 (BlazeFace)', cls: 'FaceDetector',
+                url: `${MODEL_BASE}/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite`,
+                options: { minDetectionConfidence: 0.5 }
+            },
+            gesture: {
+                name: '手势识别 (GestureRecognizer)', cls: 'GestureRecognizer',
+                url: `${MODEL_BASE}/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task`,
+                options: { numHands: 2 }
+            },
+            hand: {
+                name: '手部关节 (HandLandmarker)', cls: 'HandLandmarker',
+                url: `${MODEL_BASE}/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task`,
+                options: { numHands: 2 }
+            },
+        };
+
+        // ── COCO 80 类：英文 → 中文 ──
+        const COCO_ZH = {
+            person: '人', bicycle: '自行车', car: '汽车', motorcycle: '摩托车', airplane: '飞机', bus: '公交车', train: '火车',
+            truck: '卡车', boat: '船', 'traffic light': '红绿灯', 'fire hydrant': '消防栓', 'stop sign': '停车标志',
+            'parking meter': '停车计时器', bench: '长椅', bird: '鸟', cat: '猫', dog: '狗', horse: '马', sheep: '羊', cow: '牛',
+            elephant: '大象', bear: '熊', zebra: '斑马', giraffe: '长颈鹿', backpack: '背包', umbrella: '雨伞', handbag: '手提包',
+            tie: '领带', suitcase: '行李箱', frisbee: '飞盘', skis: '滑雪板', snowboard: '单板滑雪板', 'sports ball': '球',
+            kite: '风筝', 'baseball bat': '棒球棒', 'baseball glove': '棒球手套', skateboard: '滑板', surfboard: '冲浪板',
+            'tennis racket': '网球拍', bottle: '瓶子', 'wine glass': '酒杯', cup: '杯子', fork: '叉子', knife: '刀', spoon: '勺子',
+            bowl: '碗', banana: '香蕉', apple: '苹果', sandwich: '三明治', orange: '橙子', broccoli: '西兰花', carrot: '胡萝卜',
+            'hot dog': '热狗', pizza: '披萨', donut: '甜甜圈', cake: '蛋糕', chair: '椅子', couch: '沙发', 'potted plant': '盆栽',
+            bed: '床', 'dining table': '餐桌', toilet: '马桶', tv: '电视', laptop: '笔记本电脑', mouse: '鼠标', remote: '遥控器',
+            keyboard: '键盘', 'cell phone': '手机', microwave: '微波炉', oven: '烤箱', toaster: '烤面包机', sink: '水槽',
+            refrigerator: '冰箱', book: '书', clock: '时钟', vase: '花瓶', scissors: '剪刀', 'teddy bear': '泰迪熊',
+            'hair drier': '吹风机', toothbrush: '牙刷'
+        };
+        const COCO_CLASSES = Object.keys(COCO_ZH);
+
+        // 常用别名（中英文同义词）→ COCO 类名
+        const ALIASES = {
+            people: 'person', human: 'person', man: 'person', woman: 'person', '人类': 'person', '行人': 'person', '人物': 'person',
+            phone: 'cell phone', mobile: 'cell phone', smartphone: 'cell phone', '电话': 'cell phone', '手机': 'cell phone',
+            computer: 'laptop', notebook: 'laptop', '电脑': 'laptop', '笔记本': 'laptop',
+            television: 'tv', monitor: 'tv', screen: 'tv', '显示器': 'tv', '屏幕': 'tv',
+            bike: 'bicycle', '单车': 'bicycle', motorbike: 'motorcycle', '摩托': 'motorcycle', plane: 'airplane', '飞机': 'airplane',
+            sofa: 'couch', table: 'dining table', '桌子': 'dining table', desk: 'dining table', plant: 'potted plant', '植物': 'potted plant',
+            ball: 'sports ball', '球类': 'sports ball', fridge: 'refrigerator', '水杯': 'cup', '杯': 'cup', mug: 'cup', glass: 'wine glass',
+            '猫咪': 'cat', kitten: 'cat', '狗狗': 'dog', puppy: 'dog', '小狗': 'dog', '汽车': 'car', '车': 'car', vehicle: 'car',
+            '键盘': 'keyboard', '鼠标': 'mouse', '书本': 'book', '水瓶': 'bottle', '剪刀': 'scissors', '椅子': 'chair',
+            '手表': 'clock', watch: 'clock', '钟': 'clock', '包': 'backpack', bag: 'backpack', '伞': 'umbrella',
+            '盆栽': 'potted plant', '花': 'potted plant', '食物': 'sandwich',
+        };
+
+        // 手势英文 → 中文
+        const GESTURE_ZH = {
+            None: '无', Closed_Fist: '握拳 ✊', Open_Palm: '张开手掌 🖐️', Pointing_Up: '食指向上 ☝️',
+            Thumb_Down: '拇指向下 👎', Thumb_Up: '点赞 👍', Victory: '比耶 ✌️', ILoveYou: '我爱你 🤟'
+        };
+        const HAND_ZH = { Left: '左手', Right: '右手' };
+
+        // 颜色：COCO 类按索引分配色相，其他类按字符串哈希
+        function colorFor(name) {
+            let i = COCO_CLASSES.indexOf(name);
+            if (i < 0) { i = 0; for (const c of name) i = (i * 31 + c.charCodeAt(0)) >>> 0; }
+            return `hsl(${(i * 137.508) % 360},70%,55%)`;
+        }
+        const TARGET_COLOR = '#f59e0b';
+
+        // ── 1. AI OS 内核 — 事件总线 ──
+        class EventBus {
+            constructor() { this._handlers = {}; this._history = []; }
+            on(ev, fn) { (this._handlers[ev] ??= []).push(fn); }
+            off(ev, fn) { this._handlers[ev] = (this._handlers[ev] || []).filter(h => h !== fn); }
+            emit(ev, data) {
+                this._history.push({ ev, ts: performance.now() });
+                if (this._history.length > 500) this._history.shift();
+                (this._handlers[ev] || []).forEach(fn => { try { fn(data); } catch (e) { console.error(`EventBus[${ev}]`, e); } });
+            }
+        }
+
+        // ── 2. 能力注册表 ──
+        class CapabilityRegistry {
+            constructor() { this._caps = new Map(); }
+            register(name, provider) { this._caps.set(name, provider); }
+            get(name) { return this._caps.get(name); }
+            has(name) { return this._caps.has(name); }
+            list() { return [...this._caps.keys()]; }
+        }
+
+        // ── 3. 资源管理器（探测 GPU 能力）──
+        class ResourceManager {
+            constructor(bus) {
+                this.bus = bus; this.webgpu = false; this.webgl2 = false; this.gpuAvailable = false; this._inited = false;
+            }
+            async init() {
+                if (this._inited) return this;
+                this._inited = true;
+                try {
+                    const c = document.createElement('canvas');
+                    this.webgl2 = !!c.getContext('webgl2');
+                } catch (e) { this.webgl2 = false; }
+                if (navigator.gpu) {
+                    try { this.webgpu = !!(await navigator.gpu.requestAdapter()); } catch (e) { this.webgpu = false; }
+                }
+                // MediaPipe GPU 委托基于 WebGL2
+                this.gpuAvailable = this.webgl2;
+                this.bus.emit('resource:init', { webgpu: this.webgpu, webgl2: this.webgl2 });
+                return this;
+            }
+            getMemory() {
+                if (performance.memory) return Math.round(performance.memory.usedJSHeapSize / 1048576);
+                return 0;
+            }
+        }
+
+        // ── 4. 负载模型（基于真实推理延迟估算）──
+        class LoadModel {
+            constructor(bus) { this.bus = bus; this.load = 0; this.high = false; }
+            update(latency) {
+                const l = Math.min(1, latency / 120);
+                this.load = this.load * 0.8 + l * 0.2;
+                const prev = this.high;
+                this.high = this.load > 0.7;
+                if (prev !== this.high) this.bus.emit('load:change', { high: this.high, load: this.load });
+            }
+        }
+
+        // ── 5. 策略引擎（根据延迟自适应缩放推理输入）──
+        class PolicyEngine {
+            constructor(bus) {
+                this.bus = bus; this.scale = 1; this.auto = true; this._lastChange = 0;
+            }
+            evaluate(latencyAvg) {
+                const now = performance.now();
+                if (!this.auto || now - this._lastChange < 2500 || latencyAvg <= 0) return;
+                if (latencyAvg > 90 && this.scale > 0.5) {
+                    this.scale = Math.max(0.5, +(this.scale - 0.25).toFixed(2)); this._lastChange = now;
+                    this.bus.emit('policy:scale', this.scale);
+                } else if (latencyAvg < 25 && this.scale < 1) {
+                    this.scale = Math.min(1, +(this.scale + 0.25).toFixed(2)); this._lastChange = now;
+                    this.bus.emit('policy:scale', this.scale);
+                }
+            }
+        }
+
+        // ── 6. 自适应调度器（忙时跳帧，始终处理最新帧）──
+        class AutonomicScheduler {
+            constructor(bus) {
+                this.bus = bus; this.queue = []; this.processing = false; this.dropped = 0; this.total = 0;
+                this.maxQueueDepth = 1;
+            }
+            enqueue(task) {
+                this.total++;
+                if (this.queue.length >= this.maxQueueDepth) {
+                    this.dropped++;
+                    return false;
+                }
+                this.queue.push(task);
+                // 延后到绘制之后再推理，避免阻塞当前帧的渲染
+                if (!this.processing) { this.processing = true; setTimeout(() => this._processNext(), 0); }
+                return true;
+            }
+            async _processNext() {
+                const task = this.queue.shift();
+                if (!task) { this.processing = false; return; }
+                try { await task(); } catch (e) { this.bus.emit('scheduler:error', e); }
+                if (this.queue.length > 0) setTimeout(() => this._processNext(), 0);
+                else this.processing = false;
+            }
+            reset() { this.queue = []; this.dropped = 0; this.total = 0; }
+            getDropRate() { return this.total > 0 ? (this.dropped / this.total * 100).toFixed(1) : '0.0'; }
+            getQueueDepth() { return this.queue.length; }
+        }
+
+        // ── 7. 遥测总线 ──
+        class TelemetryBus {
+            constructor(bus) {
+                this.bus = bus;
+                this.metrics = { fps: 0, inferFps: 0, latency: 0, latencyAvg: 0, backend: '--', memory: 0, uptime: 0 };
+                this.fpsFrames = []; this.inferFrames = []; this.startTime = Date.now(); this.inferCount = 0;
+                this._interval = setInterval(() => this._tick(), 500);
+            }
+            recordFrame() { this.fpsFrames.push(performance.now()); }
+            recordInfer(latency) {
+                this.inferFrames.push(performance.now());
+                this.inferCount++;
+                this.metrics.latency = latency;
+                // 预热帧不计入均值，避免首帧数秒的编译延迟污染统计
+                if (this.inferCount > 2) this.metrics.latencyAvg = this.metrics.latencyAvg ? this.metrics.latencyAvg * 0.8 + latency * 0.2 : latency;
+            }
+            resetClock() { this.startTime = Date.now(); this.fpsFrames = []; this.inferFrames = []; this.inferCount = 0; this.metrics.latency = 0; this.metrics.latencyAvg = 0; }
+            _tick() {
+                const now = performance.now();
+                this.fpsFrames = this.fpsFrames.filter(t => now - t < 1000);
+                this.inferFrames = this.inferFrames.filter(t => now - t < 1000);
+                this.metrics.fps = this.fpsFrames.length;
+                this.metrics.inferFps = this.inferFrames.length;
+                this.metrics.uptime = Math.floor((Date.now() - this.startTime) / 1000);
+                this.bus.emit('telemetry:update', this.metrics);
+            }
+            update(partial) { Object.assign(this.metrics, partial); }
+            destroy() { clearInterval(this._interval); }
+        }
+
+        // ── 8. 模型注册表 ──
+        class ModelRegistry {
+            constructor() {
+                this._models = new Map();
+                for (const [id, spec] of Object.entries(MODEL_SPECS)) this.register(id, { name: spec.name, loaded: false });
+            }
+            register(id, meta) { this._models.set(id, meta); }
+            get(id) { return this._models.get(id); }
+            list() { return [...this._models.entries()]; }
+            loadedCount() { return this.list().filter(([, m]) => m.loaded).length; }
+        }
+
+        // ── 9. IoU 工具 ──
+        function iou(a, b) {
+            const x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]), x2 = Math.min(a[2], b[2]), y2 = Math.min(a[3], b[3]);
+            const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+            const areaA = (a[2] - a[0]) * (a[3] - a[1]), areaB = (b[2] - b[0]) * (b[3] - b[1]);
+            return inter / (areaA + areaB - inter + 1e-6);
+        }
+
+        // ── 10. 视觉引擎（MediaPipe Tasks Vision 封装）──
+        class VisionEngine {
+            constructor(bus, registry) {
+                this.bus = bus; this.registry = registry;
+                this.lib = null; this.fileset = null; this._libPromise = null;
+                this.delegate = 'GPU'; this.runners = {}; this._loading = {}; this._lastTs = 0;
+            }
+            // VIDEO 模式要求时间戳严格递增
+            nextTs() { const t = Math.max(performance.now(), this._lastTs + 1); this._lastTs = t; return t; }
+            async ensureLib() {
+                if (this.lib) return this.lib;
+                if (!this._libPromise) {
+                    this._libPromise = (async () => {
+                        this.bus.emit('log', { level: 'info', msg: `加载 MediaPipe Tasks Vision v${MP_VERSION} 运行时...` });
+                        const lib = await import(`${MP_CDN}/vision_bundle.mjs`);
+                        this.fileset = await lib.FilesetResolver.forVisionTasks(`${MP_CDN}/wasm`);
+                        this.lib = lib;
+                        this.bus.emit('log', { level: 'ok', msg: 'MediaPipe 运行时就绪 (WASM + WebGL)' });
+                        return lib;
+                    })().catch(e => { this._libPromise = null; throw e; });
+                }
+                return this._libPromise;
+            }
+            isLoaded(id) { return !!this.runners[id]; }
+            async load(id) {
+                if (this.runners[id]) return this.runners[id];
+                if (this._loading[id]) return this._loading[id];
+                const spec = MODEL_SPECS[id];
+                this._loading[id] = (async () => {
+                    const lib = await this.ensureLib();
+                    this.bus.emit('log', { level: 'info', msg: `下载模型: ${spec.name} ...` });
+                    const create = (delegate) => lib[spec.cls].createFromOptions(this.fileset, {
+                        baseOptions: { modelAssetPath: spec.url, delegate },
+                        runningMode: 'VIDEO',
+                        ...spec.options
+                    });
+                    let runner;
+                    try {
+                        runner = await create(this.delegate);
+                    } catch (e) {
+                        if (this.delegate === 'GPU') {
+                            this.bus.emit('log', { level: 'warn', msg: `GPU 委托不可用，回退 CPU: ${e.message || e}` });
+                            this.delegate = 'CPU';
+                            runner = await create('CPU');
+                        } else throw e;
+                    }
+                    this.runners[id] = runner;
+                    const meta = this.registry.get(id); if (meta) meta.loaded = true;
+                    this.bus.emit('model:loaded', { id, delegate: this.delegate });
+                    this.bus.emit('log', { level: 'ok', msg: `${spec.name} 就绪 — 委托: ${this.delegate}` });
+                    return runner;
+                })();
+                try { return await this._loading[id]; } finally { delete this._loading[id]; }
+            }
+            // 目标检测：返回原始帧像素坐标的框
+            detectObjects(source, scale) {
+                const r = this.runners.object.detectForVideo(source, this.nextTs());
+                const inv = 1 / scale;
+                return r.detections.filter(d => d.boundingBox && d.categories.length).map(d => {
+                    const c = d.categories[0], b = d.boundingBox;
+                    return {
+                        className: c.categoryName, confidence: c.score,
+                        bbox: [b.originX * inv, b.originY * inv, (b.originX + b.width) * inv, (b.originY + b.height) * inv]
+                    };
+                });
+            }
+            // 人脸检测：框 + 6 个关键点（右眼、左眼、鼻尖、嘴、右耳屏、左耳屏）
+            detectFaces(source, scale, w, h) {
+                const r = this.runners.face.detectForVideo(source, this.nextTs());
+                const inv = 1 / scale;
+                return r.detections.filter(d => d.boundingBox).map(d => {
+                    const b = d.boundingBox;
+                    return {
+                        confidence: d.categories[0]?.score ?? 0,
+                        bbox: [b.originX * inv, b.originY * inv, (b.originX + b.width) * inv, (b.originY + b.height) * inv],
+                        keypoints: (d.keypoints || []).map(k => [k.x * w, k.y * h])
+                    };
+                });
+            }
+            // 手部：21 个关节点 (+ 手势)。mirrored=false 时需要交换左右手
+            detectHands(source, w, h, withGesture, mirrored) {
+                const ts = this.nextTs();
+                const r = withGesture ? this.runners.gesture.recognizeForVideo(source, ts) : this.runners.hand.detectForVideo(source, ts);
+                const handedness = r.handedness || r.handednesses || [];
+                return (r.landmarks || []).map((lm, i) => {
+                    let hand = handedness[i]?.[0]?.categoryName || '';
+                    if (!mirrored && hand) hand = hand === 'Left' ? 'Right' : 'Left';
+                    const g = withGesture ? r.gestures?.[i]?.[0] : null;
+                    const pts = lm.map(p => [p.x * w, p.y * h]);
+                    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+                    return {
+                        landmarks: pts, handedness: hand, handScore: handedness[i]?.[0]?.score ?? 0,
+                        gesture: g ? g.categoryName : null, gestureScore: g ? g.score : 0,
+                        bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+                    };
+                });
+            }
+            handConnections() {
+                return this.lib?.HandLandmarker?.HAND_CONNECTIONS || this.lib?.GestureRecognizer?.HAND_CONNECTIONS || [];
+            }
+        }
+
+        // ── 11. 人脸跟踪器（基于 IoU 的多目标 ID 跟踪 + 轨迹）──
+        class FaceTracker {
+            constructor() { this.tracks = []; this.nextId = 1; this.maxMiss = 12; }
+            reset() { this.tracks = []; this.nextId = 1; }
+            update(faces) {
+                for (const t of this.tracks) t.matched = false;
+                const pairs = [];
+                faces.forEach((f, fi) => this.tracks.forEach(t => { const v = iou(f.bbox, t.bbox); if (v > 0.25) pairs.push([v, fi, t]); }));
+                pairs.sort((a, b) => b[0] - a[0]);
+                const assigned = new Map();
+                for (const [, fi, t] of pairs) {
+                    if (assigned.has(fi) || t.matched) continue;
+                    t.matched = true; t.miss = 0;
+                    // 指数平滑，减少抖动
+                    t.bbox = t.bbox.map((v, k) => v * 0.4 + faces[fi].bbox[k] * 0.6);
+                    assigned.set(fi, t);
+                }
+                faces.forEach((f, fi) => {
+                    if (assigned.has(fi)) return;
+                    const t = { id: this.nextId++, bbox: [...f.bbox], miss: 0, matched: true, trail: [], color: `hsl(${(this.nextId * 67) % 360},80%,60%)` };
+                    this.tracks.push(t); assigned.set(fi, t);
+                });
+                for (const t of this.tracks) {
+                    if (t.matched) {
+                        t.trail.push([(t.bbox[0] + t.bbox[2]) / 2, (t.bbox[1] + t.bbox[3]) / 2]);
+                        if (t.trail.length > 40) t.trail.shift();
+                    } else t.miss++;
+                }
+                this.tracks = this.tracks.filter(t => t.miss <= this.maxMiss);
+                return faces.map((f, fi) => { const t = assigned.get(fi); return { ...f, bbox: t.bbox, id: t.id, trail: t.trail, color: t.color }; });
+            }
+        }
+
+        // ── 12. 目标匹配器（用户指定物体 → COCO 类）──
+        class TargetMatcher {
+            constructor(bus) { this.bus = bus; this.targets = []; this.unknown = []; this._lastSeen = new Map(); }
+            resolve(tok) {
+                if (!tok) return null;
+                // 使用 hasOwn 避免 "constructor" 之类的原型键被误判
+                if (Object.hasOwn(ALIASES, tok)) return ALIASES[tok];
+                if (Object.hasOwn(COCO_ZH, tok)) return tok;
+                for (const [en, zh] of Object.entries(COCO_ZH)) if (zh === tok) return en;
+                // 模糊匹配：用户输入是类名的子串（如 "滑雪"→滑雪板、"glass"→wine glass），
+                // 或类名是输入的子串但类名足够长（避免 "外星人" 因含 "人" 被误判为 person）
+                if (tok.length >= 2) {
+                    const p = COCO_CLASSES.find(c => c.includes(tok) || (c.length >= 3 && tok.includes(c)));
+                    if (p) return p;
+                    const q = Object.entries(COCO_ZH).find(([, zh]) => zh.includes(tok) || (zh.length >= 2 && tok.includes(zh)));
+                    if (q) return q[0];
+                }
+                return null;
+            }
+            parse(text) {
+                const tokens = (text || '').split(/[,，;；、\n\/]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+                const targets = [], unknown = [];
+                for (const t of tokens) {
+                    const r = this.resolve(t);
+                    if (r) { if (!targets.includes(r)) targets.push(r); } else unknown.push(t);
+                }
+                this.targets = targets; this.unknown = unknown; this._lastSeen.clear();
+                this.bus.emit('target:change', { targets, unknown });
+            }
+            active() { return this.targets.length > 0; }
+            isTarget(name) { return this.targets.includes(name); }
+            // 记录命中：目标首次出现（或消失 1.5s 后再次出现）时写日志
+            recordHits(objects) {
+                if (!this.active()) return;
+                const now = performance.now();
+                for (const o of objects) {
+                    if (!o.isTarget) continue;
+                    const last = this._lastSeen.get(o.className) || 0;
+                    if (now - last > 1500) this.bus.emit('log', { level: 'ok', msg: `🎯 发现目标: ${o.zh} ${o.className} (${(o.confidence * 100).toFixed(0)}%)` });
+                    this._lastSeen.set(o.className, now);
+                }
+            }
+        }
+
+        // ── 13. 融合引擎 ──
+        class FusionEngine {
+            constructor(bus) { this.bus = bus; this.results = { objects: [], faces: [], hands: [] }; }
+            update(results) { this.results = results; this.bus.emit('fusion:update', results); }
+            getLatest() { return this.results; }
+        }
+
+        // ── 14. 插件 SDK ──
+        class PluginSDK {
+            constructor(bus) { this.bus = bus; this._plugins = new Map(); }
+            register(id, plugin) {
+                this._plugins.set(id, plugin);
+                if (plugin.init) plugin.init({ bus: this.bus });
+                this.bus.emit('plugin:register', { id, name: plugin.name });
+            }
+            get(id) { return this._plugins.get(id); }
+            onFrame(frame, results) {
+                for (const [, p] of this._plugins) { if (p.active && p.onFrame) try { p.onFrame(frame, results); } catch (e) { console.error(e); } }
+            }
+            list() { return [...this._plugins.entries()].map(([id, p]) => ({ id, name: p.name, active: !!p.active })); }
+        }
+
+        // ── 15. 联邦学习客户端（骨架 / 模拟）──
+        class FLClient {
+            constructor(bus) { this.bus = bus; this.round = 0; this.optedIn = false; this.gradientBuffer = []; }
+            optIn() { this.optedIn = true; this.bus.emit('fl:optin', {}); }
+            optOut() { this.optedIn = false; }
+            simulateRound() {
+                if (!this.optedIn) return;
+                this.round++;
+                const gradients = new Float32Array(100).map(() => Math.random() * 0.01 - 0.005);
+                this.gradientBuffer.push(gradients);
+                if (this.gradientBuffer.length > 10) this.gradientBuffer.shift();
+                this.bus.emit('fl:round', { round: this.round, gradSize: gradients.length });
+                this.bus.emit('log', { level: 'info', msg: `FL Round ${this.round} — 本地聚合完成 (模拟, ${gradients.length} gradients)` });
+            }
+        }
+
+        // ── 16. 流管理器 ──
+        class StreamManager {
+            constructor(bus) { this.bus = bus; this.stream = null; this._objectUrl = null; }
+            async startWebcam(videoEl) {
+                if (!navigator.mediaDevices?.getUserMedia) throw new Error('浏览器不支持 getUserMedia');
+                if (!window.isSecureContext) this.bus.emit('log', { level: 'warn', msg: '非安全上下文 (需 HTTPS 或 localhost)，摄像头可能被浏览器禁止' });
+                try {
+                    const constraints = { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false };
+                    this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    // srcObject 优先级高于 src，无需清除已加载的视频文件
+                    videoEl.srcObject = this.stream;
+                    videoEl.loop = false;
+                    await videoEl.play();
+                    if (!videoEl.videoWidth) await new Promise(r => videoEl.addEventListener('loadedmetadata', r, { once: true }));
+                    this.bus.emit('stream:start', { mode: 'webcam', width: videoEl.videoWidth, height: videoEl.videoHeight });
+                    this.bus.emit('log', { level: 'ok', msg: `摄像头已启动: ${videoEl.videoWidth}×${videoEl.videoHeight}` });
+                } catch (e) {
+                    const hint = e.name === 'NotAllowedError' ? '（权限被拒绝）' : e.name === 'NotFoundError' ? '（未找到摄像头）' : e.name === 'NotReadableError' ? '（设备被其他程序占用）' : '';
+                    this.bus.emit('log', { level: 'error', msg: `摄像头启动失败: ${e.message}${hint}` });
+                    throw e;
+                }
+            }
+            loadImage(src) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => { this.bus.emit('stream:start', { mode: 'image', width: img.naturalWidth, height: img.naturalHeight }); resolve(img); };
+                    img.onerror = () => reject(new Error('图片解码失败'));
+                    img.src = src;
+                });
+            }
+            loadVideo(src, videoEl) {
+                return new Promise((resolve, reject) => {
+                    this.stopWebcam(videoEl);
+                    if (this._objectUrl && this._objectUrl !== src) URL.revokeObjectURL(this._objectUrl);
+                    this._objectUrl = src;
+                    // 修复：必须先清掉 srcObject，否则 src 不会生效
+                    videoEl.srcObject = null;
+                    videoEl.loop = false;
+                    const onMeta = () => { cleanup(); this.bus.emit('stream:start', { mode: 'video', width: videoEl.videoWidth, height: videoEl.videoHeight }); resolve(videoEl); };
+                    const onErr = () => { cleanup(); reject(new Error('视频无法解码（浏览器可能不支持该编码）')); };
+                    const cleanup = () => { videoEl.removeEventListener('loadedmetadata', onMeta); videoEl.removeEventListener('error', onErr); };
+                    videoEl.addEventListener('loadedmetadata', onMeta); videoEl.addEventListener('error', onErr);
+                    videoEl.src = src; videoEl.load();
+                });
+            }
+            stopWebcam(videoEl) {
+                if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+                if (videoEl && videoEl.srcObject) videoEl.srcObject = null;
+            }
+            stop(videoEl) {
+                this.stopWebcam(videoEl);
+                if (videoEl && !videoEl.paused) videoEl.pause();
+                this.bus.emit('stream:stop', {});
+            }
+        }
+
+        // ══════════════════════════════════════════
+        //  主应用
+        // ══════════════════════════════════════════
+        const bus = new EventBus();
+        const capabilities = new CapabilityRegistry();
+        const resourceMgr = new ResourceManager(bus);
+        const loadModel = new LoadModel(bus);
+        const policy = new PolicyEngine(bus);
+        const scheduler = new AutonomicScheduler(bus);
+        const telemetry = new TelemetryBus(bus);
+        const modelRegistry = new ModelRegistry();
+        const vision = new VisionEngine(bus, modelRegistry);
+        const faceTracker = new FaceTracker();
+        const targets = new TargetMatcher(bus);
+        const fusion = new FusionEngine(bus);
+        const pluginSDK = new PluginSDK(bus);
+        const flClient = new FLClient(bus);
+        const streamMgr = new StreamManager(bus);
+
+        capabilities.register('inference', vision);
+        capabilities.register('streaming', streamMgr);
+        capabilities.register('telemetry', telemetry);
+        capabilities.register('plugins', pluginSDK);
+        capabilities.register('tracking', faceTracker);
+
+        // 应用状态
+        const state = {
+            mode: 'webcam', running: false, mirror: true,
+            enabled: { object: true, face: false, gesture: false, hand: false },
+            threshold: 0.5, maxSide: 640, onlyTarget: false,
+            currentImage: null, hasVideo: false,
+            results: { objects: [], faces: [], hands: [] },
+            inferScale: 1,
+        };
+        let animFrameId = null;
+
+        // DOM
+        const canvas = document.getElementById('displayCanvas');
+        const ctx = canvas.getContext('2d');
+        const placeholder = document.getElementById('placeholder');
+        const hud = document.getElementById('hud');
+        const logPanel = document.getElementById('logPanel');
+        const viewport = document.getElementById('viewport');
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const targetInput = document.getElementById('targetInput');
+
+        // 离屏画布：frameCanvas 保存干净帧（已镜像），inferCanvas 为缩放后的推理输入
+        const frameCanvas = document.createElement('canvas');
+        const fctx = frameCanvas.getContext('2d', { willReadFrequently: false });
+        const inferCanvas = document.createElement('canvas');
+        const ictx = inferCanvas.getContext('2d');
+
+        // 隐藏视频元素
+        const videoEl = document.createElement('video');
+        videoEl.setAttribute('playsinline', '');
+        videoEl.muted = true;
+        videoEl.addEventListener('ended', () => { if (state.mode === 'video') bus.emit('log', { level: 'info', msg: '视频播放结束' }); });
+
+        // ── 日志 ──
+        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function addLog(level, msg) {
+            const time = new Date().toLocaleTimeString('en', { hour12: false });
+            const entry = document.createElement('div');
+            entry.className = 'log-entry animate-in';
+            entry.innerHTML = `<span class="log-time">${time}</span><span class="log-level ${level}">${level.toUpperCase()}</span><span>${escapeHtml(msg)}</span>`;
+            logPanel.prepend(entry);
+            if (logPanel.children.length > 200) logPanel.lastChild.remove();
+        }
+        bus.on('log', d => addLog(d.level, d.msg));
+
+        // ── 遥测 HUD ──
+        bus.on('telemetry:update', m => {
+            const fpsEl = document.getElementById('hudFps');
+            fpsEl.textContent = m.fps;
+            fpsEl.className = 'hud-val ' + (m.fps > 24 ? 'good' : m.fps > 10 ? 'warn' : 'bad');
+            const ifEl = document.getElementById('hudInferFps');
+            ifEl.textContent = m.inferFps;
+            ifEl.className = 'hud-val ' + (m.inferFps > 15 ? 'good' : m.inferFps > 5 ? 'warn' : 'bad');
+            const latEl = document.getElementById('hudLatency');
+            latEl.textContent = m.latency > 0 ? m.latency.toFixed(1) + 'ms' : '--';
+            latEl.className = 'hud-val ' + (m.latency < 30 ? 'good' : m.latency < 100 ? 'warn' : 'bad');
+            document.getElementById('hudBackend').textContent = m.backend;
+            const dr = parseFloat(scheduler.getDropRate());
+            const dropEl = document.getElementById('hudDrop');
+            dropEl.textContent = dr.toFixed(1) + '%';
+            dropEl.className = 'hud-val ' + (dr < 30 ? 'good' : dr < 70 ? 'warn' : 'bad');
+            const r = state.results;
+            document.getElementById('hudDetections').textContent = `${r.objects.length} / ${r.objects.filter(o => o.isTarget).length}`;
+            document.getElementById('hudFaceHand').textContent = `${r.faces.length} / ${r.hands.length}`;
+            document.getElementById('hudMemory').textContent = resourceMgr.getMemory() ? resourceMgr.getMemory() + 'MB' : 'N/A';
+            const s = m.uptime;
+            document.getElementById('hudUptime').textContent = s >= 3600 ? `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m${s % 60}s` : `${s}s`;
+        });
+
+        bus.on('inference:complete', d => {
+            telemetry.recordInfer(d.latency);
+            loadModel.update(d.latency);
+            // 仅在实时流中做自适应缩放，并跳过前几帧（GPU 着色器预热导致的首帧高延迟）
+            if (state.mode !== 'image' && telemetry.inferCount > 5) policy.evaluate(telemetry.metrics.latencyAvg);
+            updateDetectionList(false);
+        });
+        bus.on('policy:scale', s => bus.emit('log', { level: 'info', msg: `策略引擎: 自适应推理缩放 → ${Math.round(s * 100)}%` }));
+        // 视口左上角状态标签：输入源 + 分辨率
+        bus.on('stream:start', d => {
+            const label = d.mode === 'webcam' ? 'LIVE' : d.mode === 'image' ? 'IMAGE' : 'VIDEO';
+            document.getElementById('vpTagText').textContent = `${label} · ${d.width}×${d.height}`;
+        });
+        // 顶栏时钟
+        (function tickClock() {
+            document.getElementById('headerClock').textContent = new Date().toLocaleTimeString('en', { hour12: false });
+            setTimeout(tickClock, 1000);
+        })();
+        bus.on('model:loaded', () => {
+            document.getElementById('loadedModelsLabel').textContent = `${modelRegistry.loadedCount()} / ${modelRegistry.list().length}`;
+            document.getElementById('backendLabel').textContent = vision.delegate === 'GPU' ? 'GPU (WebGL)' : 'CPU (WASM)';
+            telemetry.update({ backend: vision.delegate });
+        });
+
+        // ── 模式切换 ──
+        function setMode(mode) {
+            if (state.running) stopInference();
+            state.mode = mode;
+            document.querySelectorAll('.sidebar-btn[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+            placeholder.style.display = 'flex';
+            const h3 = placeholder.querySelector('h3');
+            if (mode === 'webcam') h3.textContent = '📷 摄像头模式 — 点击「启动推理」';
+            else if (mode === 'image') h3.textContent = '🖼️ 图片检测模式 — 上传或拖放图片';
+            else h3.textContent = '🎬 视频文件模式 — 上传或拖放视频';
+            document.getElementById('btnMirror').style.display = mode === 'webcam' ? '' : 'none';
+            bus.emit('log', { level: 'info', msg: `切换到${mode === 'webcam' ? '摄像头' : mode === 'image' ? '图片' : '视频'}模式` });
+        }
+
+        function setRunningUI(running) {
+            document.getElementById('btnStart').style.display = running ? 'none' : 'inline-flex';
+            document.getElementById('btnStop').style.display = running ? 'inline-flex' : 'none';
+            hud.style.display = running ? 'block' : 'none';
+            placeholder.style.display = running ? 'none' : 'flex';
+            // 运行态：四角边框变绿、扫描线与左上角状态标签出现
+            viewport.classList.toggle('running', running);
+            const badge = document.getElementById('statusBadge');
+            badge.textContent = running ? 'Running' : 'System Ready';
+            badge.className = 'status-badge ' + (running ? 'status-busy' : 'status-online');
+        }
+
+        // 加载所有已启用的模型；返回是否至少有一个可用
+        async function ensureEnabledModels() {
+            const ids = Object.keys(state.enabled).filter(id => state.enabled[id]);
+            if (!ids.length) { bus.emit('log', { level: 'warn', msg: '未启用任何模型，请在左侧「AI 模型」中开启' }); return false; }
+            for (const id of ids) {
+                if (vision.isLoaded(id)) continue;
+                const btn = document.getElementById('model-' + id);
+                setBadge(btn, 'loading');
+                try { await vision.load(id); }
+                catch (e) {
+                    state.enabled[id] = false;
+                    bus.emit('log', { level: 'error', msg: `${MODEL_SPECS[id].name} 加载失败: ${e.message || e}` });
+                }
+                updateModelButton(id);
+            }
+            const any = ids.some(id => state.enabled[id]);
+            if (!any) bus.emit('log', { level: 'error', msg: '所有模型加载失败 — 请检查网络（需要访问 cdn.jsdelivr.net 与 storage.googleapis.com）' });
+            return any;
+        }
+
+        async function startSession() {
+            if (state.running) return true;
+            state.running = true;
+            setRunningUI(true);
+            scheduler.reset(); telemetry.resetClock(); faceTracker.reset(); policy.scale = 1;
+            state.results = { objects: [], faces: [], hands: [] };
+            await resourceMgr.init();
+            const ok = await ensureEnabledModels();
+            if (!ok || !state.running) { if (state.running) stopInference(); return false; }
+            bus.emit('log', { level: 'ok', msg: `推理引擎就绪 — 委托: ${vision.delegate} | WebGL2: ${resourceMgr.webgl2 ? '✓' : '✗'} | WebGPU: ${resourceMgr.webgpu ? '✓' : '✗'}` });
+            return true;
+        }
+
+        // ── 启动 / 停止 ──
+        async function toggleInference() {
+            if (state.running) { stopInference(); return; }
+            // 图片/视频模式下尚无素材时，直接打开文件选择器
+            if ((state.mode === 'image' && !state.currentImage) || (state.mode === 'video' && !state.hasVideo)) { fileInput.click(); return; }
+            if (!(await startSession())) return;
+            if (state.mode === 'webcam') {
+                try { await streamMgr.startWebcam(videoEl); }
+                catch (e) { bus.emit('log', { level: 'error', msg: '摄像头不可用 — 可切换到图片/视频模式上传文件' }); stopInference(); return; }
+                if (!state.running) return;
+                loop();
+            } else if (state.mode === 'video') {
+                try { videoEl.currentTime = 0; await videoEl.play(); } catch (e) { bus.emit('log', { level: 'error', msg: `视频播放失败: ${e.message}` }); stopInference(); return; }
+                loop();
+            } else {
+                await runStillImage();
+            }
+        }
+
+        function stopInference() {
+            const wasRunning = state.running;
+            state.running = false;
+            if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+            streamMgr.stop(videoEl);
+            const rec = pluginSDK.get('record');
+            if (rec && rec.active) togglePlugin('record');
+            setRunningUI(false);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            state.results = { objects: [], faces: [], hands: [] };
+            scheduler.reset();
+            updateDetectionList(true);
+            if (wasRunning) bus.emit('log', { level: 'info', msg: '推理已停止' });
+        }
+
+        // ── 帧捕获 / 推理 / 渲染 ──
+        function effectiveMirror() { return state.mirror && state.mode === 'webcam'; }
+
+        function captureFrame(source, w, h) {
+            if (!w || !h) return false;
+            if (frameCanvas.width !== w || frameCanvas.height !== h) { frameCanvas.width = w; frameCanvas.height = h; }
+            if (effectiveMirror()) {
+                fctx.save(); fctx.translate(w, 0); fctx.scale(-1, 1); fctx.drawImage(source, 0, 0, w, h); fctx.restore();
+            } else fctx.drawImage(source, 0, 0, w, h);
+            return true;
+        }
+
+        async function inferCurrentFrame() {
+            const w = frameCanvas.width, h = frameCanvas.height;
+            if (!w || !h || !state.running) return;
+            // 计算推理输入缩放：用户选择的最长边 × 策略引擎的自适应系数
+            let scale = 1;
+            const long = Math.max(w, h);
+            if (state.maxSide && long > state.maxSide) scale = state.maxSide / long;
+            // 静态图片无实时性要求，不应用自适应降采样
+            if (state.mode !== 'image') scale *= policy.scale;
+            scale = Math.min(1, scale);
+            let input = frameCanvas;
+            if (scale < 0.999) {
+                const iw = Math.max(64, Math.round(w * scale)), ih = Math.max(64, Math.round(h * scale));
+                if (inferCanvas.width !== iw || inferCanvas.height !== ih) { inferCanvas.width = iw; inferCanvas.height = ih; }
+                ictx.drawImage(frameCanvas, 0, 0, iw, ih);
+                input = inferCanvas; scale = iw / w;
+            }
+            state.inferScale = scale;
+            document.getElementById('inferSizeLabel').textContent = `${input.width}×${input.height}`;
+
+            const t0 = performance.now();
+            const res = { objects: [], faces: [], hands: [] };
+            const en = state.enabled;
+            try {
+                if (en.object && vision.isLoaded('object')) res.objects = vision.detectObjects(input, scale);
+                if (en.face && vision.isLoaded('face')) res.faces = faceTracker.update(vision.detectFaces(input, scale, w, h));
+                const withGesture = en.gesture && vision.isLoaded('gesture');
+                if (withGesture || (en.hand && vision.isLoaded('hand'))) res.hands = vision.detectHands(input, w, h, withGesture, effectiveMirror());
+            } catch (e) {
+                bus.emit('log', { level: 'error', msg: `推理错误: ${e.message || e}` });
+            }
+            // 置信度过滤 + 目标标注
+            res.objects = res.objects
+                .filter(o => o.confidence >= state.threshold)
+                .map(o => ({ ...o, zh: COCO_ZH[o.className] || '', color: colorFor(o.className), isTarget: targets.isTarget(o.className) }));
+            if (targets.active() && state.onlyTarget) res.objects = res.objects.filter(o => o.isTarget);
+            res.objects.sort((a, b) => (b.isTarget - a.isTarget) || (b.confidence - a.confidence));
+
+            const latency = performance.now() - t0;
+            state.results = res;
+            fusion.update(res);
+            targets.recordHits(res.objects);
+            pluginSDK.onFrame(frameCanvas, res);
+            bus.emit('inference:complete', { latency, results: res });
+        }
+
+        function render() {
+            if (!frameCanvas.width) return;
+            if (canvas.width !== frameCanvas.width || canvas.height !== frameCanvas.height) { canvas.width = frameCanvas.width; canvas.height = frameCanvas.height; }
+            ctx.drawImage(frameCanvas, 0, 0);
+            if (pluginSDK.get('overlay')?.active) drawOverlays(ctx, state.results, canvas.width, canvas.height);
+        }
+
+        function loop() {
+            if (!state.running) return;
+            animFrameId = requestAnimationFrame(loop);
+            const v = videoEl;
+            const live = v.readyState >= 2 && !v.paused && !v.ended;
+            if (live && captureFrame(v, v.videoWidth, v.videoHeight)) {
+                telemetry.recordFrame();
+                scheduler.enqueue(inferCurrentFrame);
+            }
+            render();
+        }
+
+        async function runStillImage() {
+            const img = state.currentImage;
+            if (!img || !state.running) return;
+            faceTracker.reset(); // 静态图片每次重新编号，避免轨迹在同一位置累积
+            captureFrame(img, img.naturalWidth, img.naturalHeight);
+            render();
+            await inferCurrentFrame();
+            render();
+            updateDetectionList(true);
+            const r = state.results;
+            bus.emit('log', { level: 'ok', msg: `检测完成: 物体 ${r.objects.length}（目标命中 ${r.objects.filter(o => o.isTarget).length}） / 人脸 ${r.faces.length} / 手 ${r.hands.length}` });
+        }
+        // 图片模式下参数变化时重新检测
+        function refreshStill() { if (state.mode === 'image' && state.running && state.currentImage) runStillImage(); }
+
+        // ── 覆层绘制 ──
+        // 标签：深色半透明底 + 彩色左侧条 + 彩色文字（HUD 风格）
+        function drawLabel(c, text, x, y, color, fs) {
+            c.font = `600 ${fs}px "JetBrains Mono", monospace`;
+            const tw = c.measureText(text).width, pad = fs * 0.45, hgt = fs + pad, bar = Math.max(2, fs * 0.22);
+            const ly = Math.max(0, y - hgt - 2), lx = Math.max(0, x - 1);
+            c.fillStyle = 'rgba(4,8,16,.82)'; c.fillRect(lx, ly, tw + pad * 2 + bar, hgt);
+            c.fillStyle = color; c.fillRect(lx, ly, bar, hgt);
+            c.fillText(text, lx + bar + pad, ly + fs * 0.92 + pad * 0.35);
+        }
+        // 四角括号：科幻感的目标锁定框
+        function drawBrackets(c, x1, y1, x2, y2, color, lw) {
+            const cl = Math.min(x2 - x1, y2 - y1) * 0.22;
+            c.strokeStyle = color; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath();
+            c.moveTo(x1, y1 + cl); c.lineTo(x1, y1); c.lineTo(x1 + cl, y1);
+            c.moveTo(x2 - cl, y1); c.lineTo(x2, y1); c.lineTo(x2, y1 + cl);
+            c.moveTo(x1, y2 - cl); c.lineTo(x1, y2); c.lineTo(x1 + cl, y2);
+            c.moveTo(x2 - cl, y2); c.lineTo(x2, y2); c.lineTo(x2, y2 - cl);
+            c.stroke(); c.lineCap = 'butt';
+        }
+        function drawOverlays(c, res, w, h) {
+            const fs = Math.max(11, Math.round(w / 90));
+            const lw = Math.max(2, Math.round(w / 640));
+            // 物体：半透明填充 + 细边框 + 发光四角括号
+            for (const o of res.objects) {
+                const [x1, y1, x2, y2] = o.bbox;
+                const color = o.isTarget ? TARGET_COLOR : o.color;
+                c.globalAlpha = o.isTarget ? 0.14 : 0.07; c.fillStyle = color; c.fillRect(x1, y1, x2 - x1, y2 - y1);
+                c.globalAlpha = 0.55; c.strokeStyle = color; c.lineWidth = Math.max(1, lw * 0.6); c.strokeRect(x1, y1, x2 - x1, y2 - y1);
+                c.globalAlpha = 1;
+                c.shadowColor = color; c.shadowBlur = o.isTarget ? lw * 7 : lw * 4;
+                drawBrackets(c, x1, y1, x2, y2, color, o.isTarget ? lw * 2.4 : lw * 1.6);
+                c.shadowBlur = 0;
+                const label = `${o.isTarget ? '🎯 ' : ''}${o.zh ? o.zh + ' ' : ''}${o.className} ${(o.confidence * 100).toFixed(0)}%`;
+                drawLabel(c, label, x1, y1, color, fs);
+            }
+            // 人脸（含跟踪 ID 与轨迹）
+            for (const f of res.faces) {
+                const [x1, y1, x2, y2] = f.bbox;
+                c.strokeStyle = f.color; c.lineWidth = lw;
+                c.strokeRect(x1, y1, x2 - x1, y2 - y1);
+                // 角标
+                const cl = Math.min(x2 - x1, y2 - y1) * 0.2;
+                c.lineWidth = lw * 2; c.beginPath();
+                c.moveTo(x1, y1 + cl); c.lineTo(x1, y1); c.lineTo(x1 + cl, y1);
+                c.moveTo(x2 - cl, y1); c.lineTo(x2, y1); c.lineTo(x2, y1 + cl);
+                c.moveTo(x1, y2 - cl); c.lineTo(x1, y2); c.lineTo(x1 + cl, y2);
+                c.moveTo(x2 - cl, y2); c.lineTo(x2, y2); c.lineTo(x2, y2 - cl);
+                c.stroke();
+                if (f.trail && f.trail.length > 1) {
+                    c.strokeStyle = f.color; c.lineWidth = lw; c.globalAlpha = 0.6; c.beginPath();
+                    f.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+                    c.stroke(); c.globalAlpha = 1;
+                }
+                c.fillStyle = '#fff';
+                for (const [kx, ky] of f.keypoints) { c.beginPath(); c.arc(kx, ky, lw * 1.5, 0, Math.PI * 2); c.fill(); }
+                drawLabel(c, `人脸 #${f.id} ${(f.confidence * 100).toFixed(0)}%`, x1, y1, f.color, fs);
+            }
+            // 手部
+            const conns = vision.handConnections();
+            // 仅在「手部关节」开启时绘制 21 个关节点；只开手势时仅画虚线框 + 标签
+            const showJoints = state.enabled.hand;
+            for (const hd of res.hands) {
+                const pts = hd.landmarks;
+                const color = hd.handedness === 'Left' ? '#06b6d4' : '#a855f7';
+                if (showJoints) {
+                    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = lw; c.beginPath();
+                    for (const cn of conns) { const a = pts[cn.start], b = pts[cn.end]; if (a && b) { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } }
+                    c.stroke();
+                    pts.forEach((p, i) => {
+                        const tip = [4, 8, 12, 16, 20].includes(i);
+                        c.fillStyle = tip ? '#f59e0b' : color;
+                        c.beginPath(); c.arc(p[0], p[1], tip ? lw * 2.6 : lw * 1.8, 0, Math.PI * 2); c.fill();
+                    });
+                }
+                const [x1, y1, x2, y2] = hd.bbox;
+                if (state.enabled.gesture && hd.gesture !== null) {
+                    c.setLineDash([lw * 3, lw * 3]); c.strokeStyle = color; c.lineWidth = lw;
+                    c.strokeRect(x1 - 8, y1 - 8, x2 - x1 + 16, y2 - y1 + 16); c.setLineDash([]);
+                }
+                let label = HAND_ZH[hd.handedness] || hd.handedness || '手';
+                if (state.enabled.gesture && hd.gesture !== null) label += ` · ${GESTURE_ZH[hd.gesture] || hd.gesture} ${(hd.gestureScore * 100).toFixed(0)}%`;
+                drawLabel(c, label, x1 - 8, y1 - 8, color, fs);
+            }
+        }
+
+        // ── 检测列表（节流刷新）──
+        let _lastListUpdate = 0;
+        function updateDetectionList(force) {
+            const now = performance.now();
+            if (!force && now - _lastListUpdate < 250) return;
+            _lastListUpdate = now;
+            const list = document.getElementById('detectionList');
+            const r = state.results;
+            const total = r.objects.length + r.faces.length + r.hands.length;
+            if (total === 0) { list.innerHTML = '<div class="det-empty">NO DETECTIONS<br><span style="font-size:.66rem">暂无检测结果</span></div>'; return; }
+            // 置信度条：宽度与置信度成正比
+            const bar = p => `<div class="det-bar"><i style="width:${Math.max(2, Math.min(100, p * 100)).toFixed(0)}%"></i></div>`;
+            let html = '';
+            if (r.objects.length) {
+                html += `<div class="det-group">物体 (${r.objects.length})</div>` + r.objects.map(o => `
+    <div class="det-item ${o.isTarget ? 'target' : ''}">
+      <div class="det-color" style="--c:${o.isTarget ? TARGET_COLOR : o.color}"></div>
+      <div class="det-info">
+        <div class="det-name">${o.isTarget ? '🎯 ' : ''}${escapeHtml(o.zh)} <span style="color:var(--text3);font-weight:400">${escapeHtml(o.className)}</span></div>
+        <div class="det-meta">${Math.round(o.bbox[2] - o.bbox[0])}×${Math.round(o.bbox[3] - o.bbox[1])}px</div>
+        ${bar(o.confidence)}
+      </div>
+      <div class="det-conf">${(o.confidence * 100).toFixed(1)}%</div>
+    </div>`).join('');
+            }
+            if (r.faces.length) {
+                html += `<div class="det-group">人脸 (${r.faces.length})</div>` + r.faces.map(f => `
+    <div class="det-item">
+      <div class="det-color" style="--c:${f.color}"></div>
+      <div class="det-info"><div class="det-name">人脸 #${f.id}</div>
+        <div class="det-meta">${Math.round(f.bbox[2] - f.bbox[0])}×${Math.round(f.bbox[3] - f.bbox[1])}px · 轨迹 ${f.trail.length} 点</div>
+        ${bar(f.confidence)}</div>
+      <div class="det-conf">${(f.confidence * 100).toFixed(1)}%</div>
+    </div>`).join('');
+            }
+            if (r.hands.length) {
+                html += `<div class="det-group">手 (${r.hands.length})</div>` + r.hands.map(h => `
+    <div class="det-item">
+      <div class="det-color" style="--c:${h.handedness === 'Left' ? '#06b6d4' : '#a855f7'}"></div>
+      <div class="det-info"><div class="det-name">${HAND_ZH[h.handedness] || '手'}${h.gesture !== null ? ' · ' + escapeHtml(GESTURE_ZH[h.gesture] || h.gesture) : ''}</div>
+        <div class="det-meta">21 关节点 · 手性置信 ${(h.handScore * 100).toFixed(0)}%</div>
+        ${bar(h.gesture !== null ? h.gestureScore : h.handScore)}</div>
+      <div class="det-conf">${h.gesture !== null ? (h.gestureScore * 100).toFixed(1) + '%' : '--'}</div>
+    </div>`).join('');
+            }
+            list.innerHTML = html;
+        }
+
+        // ── 模型开关 ──
+        function setBadge(btn, stateName) {
+            const b = btn.querySelector('.badge');
+            if (!b) return;
+            b.className = 'badge ' + (stateName === 'on' ? 'on' : stateName === 'loading' ? 'loading' : '');
+            b.textContent = stateName === 'on' ? 'ON' : stateName === 'loading' ? '加载中' : 'OFF';
+        }
+        function updateModelButton(id) {
+            const btn = document.getElementById('model-' + id);
+            btn.classList.toggle('active', !!state.enabled[id]);
+            btn.disabled = false;
+            setBadge(btn, state.enabled[id] ? 'on' : 'off');
+        }
+        async function toggleModel(id) {
+            const btn = document.getElementById('model-' + id);
+            const name = MODEL_SPECS[id].name;
+            if (state.enabled[id]) {
+                state.enabled[id] = false;
+                if (id === 'object') state.results.objects = [];
+                if (id === 'face') { faceTracker.reset(); state.results.faces = []; }
+                if ((id === 'hand' && !state.enabled.gesture) || (id === 'gesture' && !state.enabled.hand)) state.results.hands = [];
+                updateModelButton(id);
+                bus.emit('log', { level: 'info', msg: `已关闭 ${name}` });
+                refreshStill();
+                return;
+            }
+            setBadge(btn, 'loading'); btn.disabled = true;
+            try {
+                await vision.load(id);
+                state.enabled[id] = true;
+                bus.emit('log', { level: 'ok', msg: `已启用 ${name}${id === 'gesture' && state.enabled.hand ? '（关节点由手势模型共享输出）' : ''}` });
+            } catch (e) {
+                bus.emit('log', { level: 'error', msg: `${name} 加载失败: ${e.message || e}` });
+            } finally { updateModelButton(id); }
+            if (state.enabled[id]) refreshStill();
+        }
+
+        // ── 插件 ──
+        function updatePluginButton(id) {
+            const p = pluginSDK.get(id); const btn = document.getElementById('plugin-' + id);
+            if (!p || !btn) return;
+            btn.classList.toggle('active', !!p.active);
+            setBadge(btn, p.active ? 'on' : 'off');
+        }
+        function togglePlugin(id) {
+            const p = pluginSDK.get(id);
+            if (!p) return;
+            if (p.active) { if (p.stop) p.stop(); p.active = false; }
+            else { if (p.start && p.start() === false) { updatePluginButton(id); return; } p.active = true; }
+            updatePluginButton(id);
+            renderPluginPanel();
+            bus.emit('log', { level: 'info', msg: `插件 ${p.name}: ${p.active ? '开启' : '关闭'}` });
+        }
+
+        pluginSDK.register('overlay', { name: '检测覆层渲染器', active: true });
+
+        pluginSDK.register('stats', {
+            name: '统计分析', active: false, frames: 0, counts: {}, gestures: {},
+            start() { this.frames = 0; this.counts = {}; this.gestures = {}; },
+            onFrame(frame, results) {
+                this.frames++;
+                const seen = new Set(results.objects.map(o => o.className));
+                for (const n of seen) this.counts[n] = (this.counts[n] || 0) + 1;
+                for (const h of results.hands) if (h.gesture && h.gesture !== 'None') this.gestures[h.gesture] = (this.gestures[h.gesture] || 0) + 1;
+            },
+            render() {
+                if (!this.frames) return '<div style="color:var(--text3)">暂无统计数据（开启后随推理累计）</div>';
+                const rows = Object.entries(this.counts).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, c]) => {
+                    const pct = c / this.frames * 100;
+                    return `<div>${escapeHtml(COCO_ZH[n] || '')} ${escapeHtml(n)} <span class="stat-bar" style="width:${Math.max(4, pct * 1.5)}px"></span>${pct.toFixed(0)}% 帧出现 (${c})</div>`;
+                }).join('');
+                const g = Object.entries(this.gestures).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${GESTURE_ZH[n] || n}: ${c}`).join(' · ');
+                return `<div style="color:var(--text2);margin-bottom:.4rem">已统计 ${this.frames} 帧</div>${rows || '<div style="color:var(--text3)">无物体</div>'}${g ? `<div style="margin-top:.5rem;color:var(--text2)">手势: ${g}</div>` : ''}`;
+            }
+        });
+
+        pluginSDK.register('record', {
+            name: '录制工具', active: false, rec: null, chunks: [],
+            start() {
+                if (!window.MediaRecorder || !canvas.captureStream) { bus.emit('log', { level: 'error', msg: '浏览器不支持 MediaRecorder，无法录制' }); return false; }
+                if (!state.running) { bus.emit('log', { level: 'warn', msg: '请先启动推理再录制' }); return false; }
+                const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+                try { this.rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime } : undefined); }
+                catch (e) { bus.emit('log', { level: 'error', msg: `录制初始化失败: ${e.message}` }); return false; }
+                this.chunks = [];
+                this.rec.ondataavailable = e => { if (e.data.size) this.chunks.push(e.data); };
+                this.rec.onstop = () => {
+                    const blob = new Blob(this.chunks, { type: 'video/webm' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob); a.download = `vision_${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
+                    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                    bus.emit('log', { level: 'ok', msg: `录制已保存 (${(blob.size / 1048576).toFixed(2)} MB)` });
+                };
+                this.rec.start(500);
+                return true;
+            },
+            stop() { if (this.rec && this.rec.state !== 'inactive') this.rec.stop(); this.rec = null; }
+        });
+
+        function renderPluginPanel() {
+            const pp = document.getElementById('pluginPanel');
+            const stats = pluginSDK.get('stats');
+            pp.innerHTML = pluginSDK.list().map(p => `<div class="log-entry"><span class="log-level ${p.active ? 'ok' : 'warn'}">${p.active ? 'ACTIVE' : 'IDLE'}</span><span>${escapeHtml(p.name)} (${p.id})</span></div>`).join('')
+                + (stats && stats.active ? `<div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.5rem">${stats.render()}</div>` : '');
+        }
+        bus.on('plugin:register', renderPluginPanel);
+        setInterval(() => { if (document.getElementById('pluginPanel').style.display !== 'none') renderPluginPanel(); }, 1000);
+
+        // ── 文件上传 / 拖放 ──
+        function handleFileUpload(ev) {
+            const file = ev.target.files[0];
+            if (file) handleFile(file);
+            ev.target.value = '';
+        }
+        function handleFile(file) {
+            const url = URL.createObjectURL(file);
+            if (file.type.startsWith('image/')) processImage(url, file.name);
+            else if (file.type.startsWith('video/')) processVideoFile(url, file.name);
+            else { URL.revokeObjectURL(url); bus.emit('log', { level: 'warn', msg: `不支持的文件类型: ${file.type || file.name}` }); }
+        }
+
+        async function processImage(src, name = '') {
+            setMode('image');
+            let img;
+            try { img = await streamMgr.loadImage(src); }
+            catch (e) { bus.emit('log', { level: 'error', msg: `图片加载失败: ${e.message}` }); return; }
+            if (state.currentImage && state.currentImage.src.startsWith('blob:')) URL.revokeObjectURL(state.currentImage.src);
+            state.currentImage = img;
+            bus.emit('log', { level: 'info', msg: `图片已加载: ${name ? name + ' ' : ''}${img.naturalWidth}×${img.naturalHeight}` });
+            if (!(await startSession())) return;
+            await runStillImage();
+        }
+
+        async function processVideoFile(src, name = '') {
+            setMode('video');
+            try { await streamMgr.loadVideo(src, videoEl); }
+            catch (e) { bus.emit('log', { level: 'error', msg: `视频加载失败: ${e.message}` }); return; }
+            state.hasVideo = true;
+            bus.emit('log', { level: 'info', msg: `视频已加载: ${name ? name + ' ' : ''}${videoEl.videoWidth}×${videoEl.videoHeight} · ${videoEl.duration.toFixed(1)}s` });
+            if (!(await startSession())) return;
+            try { await videoEl.play(); } catch (e) { bus.emit('log', { level: 'error', msg: `视频播放失败: ${e.message}` }); stopInference(); return; }
+            loop();
+        }
+
+        viewport.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('active'); });
+        viewport.addEventListener('dragleave', e => { if (!viewport.contains(e.relatedTarget)) dropZone.classList.remove('active'); });
+        viewport.addEventListener('drop', e => {
+            e.preventDefault(); dropZone.classList.remove('active');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        // ── 目标物体指定 ──
+        function applyTargets() {
+            targets.parse(targetInput.value);
+            targetInput.classList.toggle('has-target', targets.active());
+            const chips = document.getElementById('targetChips');
+            if (!targets.active() && !targets.unknown.length) { chips.style.display = 'none'; chips.innerHTML = ''; }
+            else {
+                chips.style.display = 'flex';
+                chips.innerHTML = '<span style="font-size:.7rem;color:var(--text3)">目标:</span>'
+                    + targets.targets.map(t => `<span class="chip">🎯 ${escapeHtml(COCO_ZH[t] || '')} ${escapeHtml(t)}</span>`).join('')
+                    + targets.unknown.map(t => `<span class="chip unknown" title="不在 COCO 80 类中">${escapeHtml(t)}</span>`).join('');
+            }
+            if (targets.unknown.length) bus.emit('log', { level: 'warn', msg: `无法识别的物体名称: ${targets.unknown.join(', ')} — 仅支持 COCO 80 类（输入框有候选列表）` });
+            if (targets.active()) bus.emit('log', { level: 'info', msg: `目标已设定: ${targets.targets.map(t => `${COCO_ZH[t]}(${t})`).join(', ')}` });
+            else if (!targets.unknown.length) bus.emit('log', { level: 'info', msg: '已清除目标，检测全部物体' });
+            if (targets.active() && !state.enabled.object) bus.emit('log', { level: 'warn', msg: '目标检测模型当前为关闭状态，请在左侧开启' });
+            refreshStill();
+        }
+        targetInput.addEventListener('change', applyTargets);
+        targetInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyTargets(); targetInput.blur(); } });
+        function updateOnlyTarget() { state.onlyTarget = document.getElementById('onlyTarget').checked; refreshStill(); }
+
+        // 填充候选列表
+        (function fillDatalist() {
+            const dl = document.getElementById('cocoList');
+            dl.innerHTML = COCO_CLASSES.map(c => `<option value="${c}">${COCO_ZH[c]}</option>`).join('');
+        })();
+
+        // ── 其他 UI 控件 ──
+        function updateThreshold() { state.threshold = parseFloat(document.getElementById('confidenceThreshold').value); refreshStill(); }
+        function updateResolution() {
+            state.maxSide = parseInt(document.getElementById('resolutionSelect').value, 10) || 0;
+            policy.scale = 1;
+            bus.emit('log', { level: 'info', msg: `推理输入最长边: ${state.maxSide || '原始'}` });
+            refreshStill();
+        }
+        function toggleMirror() {
+            state.mirror = !state.mirror;
+            document.getElementById('btnMirror').classList.toggle('active', state.mirror);
+            faceTracker.reset();
+            bus.emit('log', { level: 'info', msg: `摄像头镜像: ${state.mirror ? '开' : '关'}` });
+        }
+        function toggleRightPanel() { document.getElementById('rightPanel').classList.toggle('show'); }
+        function switchTab(el, panelId) {
+            document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('.panel-content').forEach(p => p.style.display = 'none');
+            document.getElementById(panelId).style.display = 'block';
+            if (panelId === 'pluginPanel') renderPluginPanel();
+        }
+
+        // ── 性能面板 ──
+        setInterval(() => {
+            const pp = document.getElementById('perfPanel');
+            if (pp.style.display === 'none') return;
+            const m = telemetry.metrics;
+            // 指标卡：颜色通过 color 传给 ::before 侧条与数值发光
+            const card = (label, val, color) => `<div class="perf-card" style="color:${color}"><div class="perf-label">${label}</div><div class="perf-val">${val}</div></div>`;
+            const latColor = m.latency < 30 ? 'var(--green2)' : m.latency < 100 ? 'var(--amber)' : 'var(--red)';
+            pp.innerHTML = `
+    <div class="perf-grid">
+      ${card('RENDER FPS', m.fps, 'var(--green2)')}
+      ${card('INFER FPS', m.inferFps, 'var(--accent2)')}
+      ${card('LATENCY', (m.latency > 0 ? m.latency.toFixed(0) : '--') + 'ms', latColor)}
+      ${card('MEMORY', (resourceMgr.getMemory() || '--') + 'MB', 'var(--cyan)')}
+      ${card('SKIPPED', scheduler.getDropRate() + '%', 'var(--amber)')}
+    </div>
+    <div class="perf-foot">
+      委托: ${vision.delegate} &nbsp;|&nbsp; WebGL2: ${resourceMgr.webgl2 ? '✅' : '❌'} &nbsp;|&nbsp; WebGPU: ${resourceMgr.webgpu ? '✅' : '❌'} &nbsp;|&nbsp;
+      负载: ${(loadModel.load * 100).toFixed(0)}% ${loadModel.high ? '🔥 HIGH' : ''} &nbsp;|&nbsp;
+      推理缩放: ${Math.round(policy.scale * 100)}% (${Math.round(state.inferScale * 100)}% 实际) &nbsp;|&nbsp;
+      队列: ${scheduler.getQueueDepth()}
+    </div>`;
+        }, 500);
+
+        // ── 联邦学习面板（模拟）──
+        setInterval(() => {
+            const np = document.getElementById('networkPanel');
+            if (np.style.display === 'none') return;
+            np.innerHTML = `
+    <div style="margin-bottom:.75rem;color:var(--text2)">联邦学习客户端 (模拟骨架，不上传任何数据)</div>
+    <div class="log-entry"><span class="log-level info">STATUS</span><span>Opt-in: ${flClient.optedIn ? 'YES' : 'NO'} | Round: ${flClient.round} | Buffer: ${flClient.gradientBuffer.length}</span></div>
+    <div style="margin-top:.5rem"><button class="btn btn-sm" onclick="flClient.optIn();flClient.simulateRound()">模拟一轮</button></div>`;
+        }, 1000);
+
+        // ── 启动画面：内核就绪后淡出；兜底 4s 后强制隐藏，避免阻塞交互 ──
+        const splash = document.getElementById('splash');
+        function hideSplash() {
+            if (!splash || splash.classList.contains('hide')) return;
+            splash.classList.add('hide');
+            setTimeout(() => splash.remove(), 700);
+        }
+        setTimeout(hideSplash, 4000);
+
+        // ── 启动序列 ──
+        async function boot() {
+            addLog('info', '⚡ Vision AI OS 正在启动...');
+            addLog('info', `平台: ${navigator.platform} | 核心数: ${navigator.hardwareConcurrency || '?'}`);
+            await resourceMgr.init();
+            addLog('ok', `资源管理器就绪 — WebGL2: ${resourceMgr.webgl2 ? '✓' : '✗'} | WebGPU: ${resourceMgr.webgpu ? '✓' : '✗'}`);
+            document.getElementById('backendLabel').textContent = resourceMgr.webgl2 ? 'GPU (WebGL) 待加载' : 'CPU (WASM) 待加载';
+            if (!resourceMgr.webgl2) vision.delegate = 'CPU';
+            addLog('info', `已注册模型: ${modelRegistry.list().map(([, m]) => m.name).join(', ')}`);
+            addLog('info', `已注册插件: ${pluginSDK.list().map(p => p.name).join(', ')}`);
+            addLog('info', `已注册能力: ${capabilities.list().join(', ')}`);
+            if (!window.isSecureContext) addLog('warn', '当前页面非 HTTPS/localhost，浏览器会禁止摄像头访问');
+            addLog('ok', '🚀 Vision AI OS 启动完成 — 选择输入源开始检测');
+            setMode('webcam');
+            updateDetectionList(true);
+            // 后台预热运行时，缩短首次启动时间
+            vision.ensureLib().catch(e => addLog('warn', `运行时预加载失败（启动时会重试）: ${e.message || e}`));
+        }
+
+        boot().finally(() => setTimeout(hideSplash, 650));
+    </script>
+</body>
+
+</html>

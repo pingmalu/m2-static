@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <script>!function(){var p;try{p=localStorage.getItem('lab-theme')}catch(e){}if(p!=='light'&&p!=='dark')p='system';var d=p==='dark'||(p==='system'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.setAttribute('data-theme-pref',p);r.style.colorScheme=d?'dark':'light'}();</script>
+    <script src="/static/theme/js/theme.js?v=20261208c" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手柄测试 · Gamepad Tester</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        :root {
+            --bg: #0b0d10;
+            --panel: #14171c;
+            --panel-2: #1b1f26;
+            --line: #2a2f38;
+            --text: #e7ecf3;
+            --muted: #8b95a5;
+            --accent: #4ade80;
+            --accent-dim: #14532d;
+            --warn: #fbbf24;
+            --danger: #f87171;
+            --blue: #60a5fa;
+        }
+
+        body {
+            margin: 0;
+            background:
+                radial-gradient(1200px 600px at 15% -10%, #16202b 0%, transparent 60%),
+                radial-gradient(900px 500px at 90% 0%, #1a1630 0%, transparent 55%),
+                var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Noto Sans SC', sans-serif;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 55;
+            backdrop-filter: blur(12px);
+            background: rgba(11, 13, 16, 0.82);
+            border-bottom: 1px solid var(--line);
+        }
+
+        nav {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 15px;
+            color: #fff;
+            text-decoration: none;
+            letter-spacing: .3px;
+        }
+
+        .logo span { color: var(--accent); }
+
+        nav .links { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+
+        nav a.navlink {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+        }
+
+        nav a.navlink:hover { color: #fff; background: #171b21; border-color: var(--line); }
+
+        main {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 22px 20px 80px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        h1 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: .3px; }
+
+        .sub { color: var(--muted); font-size: 13px; }
+
+        .status-pill {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--muted);
+        }
+
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #4b5563; }
+        .status-pill.on { color: var(--accent); border-color: var(--accent-dim); }
+        .status-pill.on .dot { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+        .device-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .device-chip {
+            font-size: 12px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--muted);
+            cursor: pointer;
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .device-chip.active { border-color: var(--accent); color: var(--accent); background: #101c15; }
+        .device-chip.dead { opacity: .45; text-decoration: line-through; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 380px minmax(0, 1fr) 300px;
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 1180px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: linear-gradient(180deg, var(--panel), #101318);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 14px 16px 16px;
+        }
+
+        .card + .card { margin-top: 16px; }
+
+        .card h2 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            margin: 0 0 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card h2 .tag {
+            margin-left: auto;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        /* ---- 摇杆 ---- */
+        .sticks { display: flex; gap: 16px; justify-content: space-around; }
+
+        .stick-wrap { text-align: center; }
+
+        .stick-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+
+        canvas.stick { width: 150px; height: 150px; display: block; touch-action: none; }
+
+        .stick-stats {
+            margin-top: 8px;
+            font-size: 11px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.6;
+        }
+
+        .stick-stats b { color: var(--text); font-weight: 600; }
+
+        /* ---- 扳机 ---- */
+        .triggers { display: flex; flex-direction: column; gap: 10px; }
+
+        .trig-row { display: flex; align-items: center; gap: 10px; }
+
+        .trig-name { width: 46px; font-size: 12px; color: var(--muted); font-weight: 600; }
+
+        .trig-bar {
+            flex: 1;
+            height: 14px;
+            border-radius: 8px;
+            background: #0c1015;
+            border: 1px solid var(--line);
+            overflow: hidden;
+        }
+
+        .trig-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #1f6feb, var(--accent));
+            transition: width .03s linear;
+        }
+
+        .trig-val { width: 48px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text); }
+
+        /* ---- 按钮 ---- */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+            gap: 8px;
+        }
+
+        .btn-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            background: var(--panel-2);
+            border: 1px solid var(--line);
+            font-size: 12px;
+            transition: background .08s, border-color .08s, transform .08s;
+            user-select: none;
+        }
+
+        .btn-cell .idx {
+            font-size: 10px;
+            color: var(--muted);
+            min-width: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btn-cell .nm {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #c6cddb;
+        }
+
+        .btn-cell .cnt {
+            margin-left: auto;
+            font-size: 10px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btn-cell.pressed {
+            background: #123524;
+            border-color: var(--accent);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .btn-cell.pressed .nm, .btn-cell.pressed .idx, .btn-cell.pressed .cnt { color: var(--accent); }
+
+        .btn-cell.unmapped { opacity: .5; }
+
+        /* ---- 十字键 ---- */
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(3, 46px);
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .dpad .slot {
+            border-radius: 10px;
+            background: var(--panel-2);
+            border: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: var(--muted);
+            transition: all .08s;
+        }
+
+        .dpad .slot.on { background: #123524; border-color: var(--accent); color: var(--accent); }
+        .dpad .center { border-style: dashed; opacity: .5; }
+
+        /* ---- 信息 / 统计 ---- */
+        .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed #20252d; }
+        .kv:last-child { border-bottom: none; }
+        .kv span:first-child { color: var(--muted); white-space: nowrap; }
+        .kv span:last-child { color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62%; font-variant-numeric: tabular-nums; }
+
+        .big-num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+        .big-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .btn {
+            appearance: none;
+            border: 1px solid var(--line);
+            background: var(--panel-2);
+            color: var(--text);
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn:hover { border-color: #3b434f; background: #21262e; }
+        .btn:active { transform: translateY(1px); }
+        .btn.primary { background: #123524; border-color: var(--accent-dim); color: var(--accent); }
+        .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+        .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .chart-box {
+            position: relative;
+            height: 110px;
+            background: #0c1015;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        canvas#rateChart { width: 100%; height: 100%; display: block; }
+
+        .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+        .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+
+        /* 回报率直方图 */
+        .hist { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 4px; }
+        .hist div { flex: 1; background: #2b3542; border-radius: 2px 2px 0 0; min-height: 1px; transition: background .1s; }
+        .hist div.hot { background: var(--accent); }
+        .hist-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+        .hint {
+            border-left: 2px solid var(--accent);
+            background: #101c15;
+            color: #b6c2b9;
+            font-size: 12px;
+            line-height: 1.7;
+            padding: 10px 12px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .hint code {
+            background: #0a0f0c;
+            border: 1px solid #1e3a29;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-size: 11px;
+        }
+
+        .empty-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 8, 11, 0.72);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 24px;
+        }
+
+        .empty-overlay.hidden { display: none; }
+
+        .empty-card {
+            max-width: 480px;
+            text-align: center;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 28px 26px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+        }
+
+        .empty-card h3 { margin: 0 0 10px; font-size: 17px; }
+        .empty-card p { color: var(--muted); font-size: 13px; line-height: 1.75; margin: 0 0 8px; }
+        .empty-card .kbd {
+            display: inline-block;
+            border: 1px solid var(--line);
+            border-bottom-width: 2px;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 11px;
+            color: var(--text);
+            background: var(--panel-2);
+            margin: 0 2px;
+        }
+        .empty-card .big-icon { font-size: 40px; margin-bottom: 6px; }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translateX(-50%) translateY(20px);
+            background: #123524;
+            border: 1px solid var(--accent-dim);
+            color: var(--accent);
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: all .25s;
+            z-index: 60;
+        }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .note { font-size: 11px; color: #6b7280; margin-top: 10px; line-height: 1.6; }
+
+        .mono { font-family: 'SF Mono', Monaco, Consolas, 'Courier New', monospace; }
+
+        :root {
+            --canvas-bg: rgba(12, 16, 21, 0.9);
+            --canvas-line: #2a2f38;
+            --canvas-cross: #1e242c;
+            --canvas-dz: #334155;
+            --canvas-grid: #1a2028;
+            --canvas-dot-border: rgba(0, 0, 0, 0.6);
+            --canvas-accent: #4ade80;
+            --canvas-accent-line: rgba(74, 222, 128, 0.55);
+            --canvas-accent-fill0: rgba(74, 222, 128, 0.35);
+            --canvas-accent-fill1: rgba(74, 222, 128, 0);
+            --canvas-warn: #fbbf24;
+            --canvas-muted: #8b95a5;
+        }
+
+        html[data-theme="light"] {
+            --bg: #f6f6f4;
+            --panel: #ffffff;
+            --panel-2: #f1f3f5;
+            --line: #e2e5ea;
+            --text: #141416;
+            --muted: #62626a;
+            --accent: #16a34a;
+            --accent-dim: #bbf7d0;
+            --warn: #d97706;
+            --danger: #dc2626;
+            --blue: #2563eb;
+            --canvas-bg: #f4f6f9;
+            --canvas-line: #d4dae3;
+            --canvas-cross: #e2e6ee;
+            --canvas-dz: #94a3b8;
+            --canvas-grid: #e5e9f0;
+            --canvas-dot-border: rgba(255, 255, 255, 0.9);
+            --canvas-accent: #16a34a;
+            --canvas-accent-line: rgba(22, 163, 74, 0.55);
+            --canvas-accent-fill0: rgba(22, 163, 74, 0.28);
+            --canvas-accent-fill1: rgba(22, 163, 74, 0);
+            --canvas-warn: #d97706;
+            --canvas-muted: #62626a;
+        }
+
+        html[data-theme="light"] body {
+            background:
+                radial-gradient(1200px 600px at 15% -10%, #e7eef7 0%, transparent 60%),
+                radial-gradient(900px 500px at 90% 0%, #ede9f7 0%, transparent 55%),
+                var(--bg);
+        }
+
+        html[data-theme="light"] header {
+            background: rgba(246, 246, 244, 0.85);
+        }
+
+        html[data-theme="light"] .logo {
+            color: var(--text);
+        }
+
+        html[data-theme="light"] nav a.navlink:hover {
+            color: var(--text);
+            background: #eceef2;
+        }
+
+        html[data-theme="light"] .dot {
+            background: #9ca3af;
+        }
+
+        html[data-theme="light"] .device-chip.active {
+            background: #ecfdf5;
+        }
+
+        html[data-theme="light"] .card {
+            background: linear-gradient(180deg, var(--panel), #fafafa);
+        }
+
+        html[data-theme="light"] .trig-bar {
+            background: #eef1f5;
+        }
+
+        html[data-theme="light"] .btn-cell .nm {
+            color: #374151;
+        }
+
+        html[data-theme="light"] .btn-cell.pressed {
+            background: #dcfce7;
+            color: #14532d;
+        }
+
+        html[data-theme="light"] .dpad .slot.on {
+            background: #dcfce7;
+        }
+
+        html[data-theme="light"] .kv {
+            border-bottom-color: #e5e7eb;
+        }
+
+        html[data-theme="light"] .btn:hover {
+            border-color: #cbd5e1;
+            background: #e5e7eb;
+        }
+
+        html[data-theme="light"] .btn.primary {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #15803d;
+        }
+
+        html[data-theme="light"] .chart-box {
+            background: #f8fafc;
+        }
+
+        html[data-theme="light"] .hist div {
+            background: #cbd5e1;
+        }
+
+        html[data-theme="light"] .hint {
+            background: #f0fdf4;
+            color: #374151;
+        }
+
+        html[data-theme="light"] .hint code {
+            background: #dcfce7;
+            border-color: #bbf7d0;
+            color: #14532d;
+        }
+
+        html[data-theme="light"] .empty-overlay {
+            background: rgba(246, 246, 244, 0.78);
+        }
+
+        html[data-theme="light"] .empty-card {
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .12);
+        }
+
+        html[data-theme="light"] .toast {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #15803d;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav>
+            <a href="/" class="logo">IP 查询服务 · <span>手柄测试</span></a>
+            <div class="links">
+                <a class="navlink" href="/">首页</a>
+                <a class="navlink" href="/ip">IP 查询</a>
+                <a class="navlink" href="/robot_wars">机器人大战</a>
+                <a class="navlink" href="/vision_detect">视觉检测</a>
+                <a class="navlink" href="/daily">日报工具</a>
+            </div>
+            <span data-lab-theme-slot></span>
+        </nav>
+    </header>
+
+    <main>
+        <div class="topbar">
+            <div>
+                <h1>手柄测试 Gamepad Tester</h1>
+                <div class="sub">检测按键、摇杆、扳机、十字键、震动、回报率与摇杆漂移，支持多手柄热插拔。</div>
+            </div>
+            <div class="status-pill" id="statusPill">
+                <span class="dot"></span>
+                <span id="statusText">等待连接手柄</span>
+            </div>
+        </div>
+
+        <div class="device-bar" id="deviceBar"></div>
+
+        <div class="grid">
+            <!-- 左列：摇杆 + 扳机 -->
+            <div>
+                <div class="card">
+                    <h2>摇杆 Stick <span class="tag">单击中心归零显示</span></h2>
+                    <div class="sticks">
+                        <div class="stick-wrap">
+                            <div class="stick-title">左摇杆</div>
+                            <canvas class="stick" id="stickL" width="300" height="300"></canvas>
+                            <div class="stick-stats" id="statsL">
+                                X <b>0.000</b> · Y <b>0.000</b><br>
+                                R <b>0.000</b> · 角度 <b>—</b>
+                            </div>
+                        </div>
+                        <div class="stick-wrap">
+                            <div class="stick-title">右摇杆</div>
+                            <canvas class="stick" id="stickR" width="300" height="300"></canvas>
+                            <div class="stick-stats" id="statsR">
+                                X <b>0.000</b> · Y <b>0.000</b><br>
+                                R <b>0.000</b> · 角度 <b>—</b>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row-actions" style="margin-top:14px">
+                        <button class="btn" id="btnDrift">开始漂移检测</button>
+                        <button class="btn" id="btnCal">校准静态零点</button>
+                    </div>
+                    <div class="note" id="driftNote">漂移检测：松手 2 秒后统计摇杆残留偏移，判断是否漂移。</div>
+                </div>
+
+                <div class="card">
+                    <h2>扳机 Trigger <span class="tag">0.00 – 1.00</span></h2>
+                    <div class="triggers">
+                        <div class="trig-row">
+                            <span class="trig-name">LT/L2</span>
+                            <div class="trig-bar">
+                                <div class="trig-fill" id="trigFill0"></div>
+                            </div>
+                            <span class="trig-val" id="trigVal0">0.00</span>
+                        </div>
+                        <div class="trig-row">
+                            <span class="trig-name">RT/R2</span>
+                            <div class="trig-bar">
+                                <div class="trig-fill" id="trigFill1"></div>
+                            </div>
+                            <span class="trig-val" id="trigVal1">0.00</span>
+                        </div>
+                        <div class="trig-row" id="trigRowAnalog">
+                            <span class="trig-name">其余</span>
+                            <div class="mono" id="otherAxes" style="font-size:11px;color:var(--muted);line-height:1.7">
+                                无额外模拟轴
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中列：按钮 + 十字键 -->
+            <div>
+                <div class="card">
+                    <h2>按键 Buttons <span class="tag" id="btnCountTag">0 / 0 已按下</span></h2>
+                    <div class="btn-grid" id="btnGrid"></div>
+                </div>
+
+                <div class="card">
+                    <h2>十字键 / 方向 <span class="tag">映射为标准按钮</span></h2>
+                    <div class="dpad">
+                        <div class="slot"></div>
+                        <div class="slot" data-dpad="up">▲</div>
+                        <div class="slot"></div>
+                        <div class="slot" data-dpad="left">◀</div>
+                        <div class="slot center">•</div>
+                        <div class="slot" data-dpad="right">▶</div>
+                        <div class="slot"></div>
+                        <div class="slot" data-dpad="down">▼</div>
+                        <div class="slot"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>回报率 Polling Rate <span class="tag">仅统计摇杆/按键变化事件</span></h2>
+                    <div class="chart-box"><canvas id="rateChart"></canvas></div>
+                    <div class="two-col" style="margin-top:12px">
+                        <div>
+                            <div class="big-num" id="rateNow">0</div>
+                            <div class="big-label">当前 次/秒</div>
+                        </div>
+                        <div>
+                            <div class="big-num" id="ratePeak">0</div>
+                            <div class="big-label">峰值 次/秒</div>
+                        </div>
+                        <div>
+                            <div class="big-num" id="intervalAvg">—</div>
+                            <div class="big-label">平均间隔 ms</div>
+                        </div>
+                        <div>
+                            <div class="big-num" id="frameRate">0</div>
+                            <div class="big-label">rAF 帧率</div>
+                        </div>
+                    </div>
+                    <div class="row-actions" style="margin-top:12px">
+                        <button class="btn primary" id="btnRate">开始测回报率</button>
+                        <button class="btn" id="btnRateReset">重置</button>
+                    </div>
+                    <div class="hist" id="hist"></div>
+                    <div class="hist-axis"><span>0–60</span><span>120</span><span>250</span><span>500</span><span>1000+</span></div>
+                </div>
+            </div>
+
+            <!-- 右列：信息 + 震动 -->
+            <div>
+                <div class="card">
+                    <h2>手柄信息 Device</h2>
+                    <div class="kv"><span>连接状态</span><span id="infoConnected">未连接</span></div>
+                    <div class="kv"><span>ID</span><span class="mono" id="infoId" title="">—</span></div>
+                    <div class="kv"><span>Mapping</span><span id="infoMapping">—</span></div>
+                    <div class="kv"><span>标准布局</span><span id="infoStandard">—</span></div>
+                    <div class="kv"><span>按钮数</span><span id="infoButtons">—</span></div>
+                    <div class="kv"><span>轴数</span><span id="infoAxes">—</span></div>
+                    <div class="kv"><span>震动支持</span><span id="infoRumble">—</span></div>
+                    <div class="kv"><span>轮询时间戳</span><span id="infoTs">—</span></div>
+                </div>
+
+                <div class="card">
+                    <h2>震动测试 Vibration</h2>
+                    <div class="row-actions">
+                        <button class="btn" data-rumble="weak">轻微</button>
+                        <button class="btn" data-rumble="medium">中等</button>
+                        <button class="btn" data-rumble="strong">强烈</button>
+                        <button class="btn" data-rumble="dual">左右非对称</button>
+                    </div>
+                    <div class="note" id="rumbleNote">需浏览器与手柄支持 Gamepad Haptics API（Chrome/Edge + 有线 Xbox / DualShock 等）。</div>
+                </div>
+
+                <div class="card">
+                    <h2>参数设置</h2>
+                    <div class="kv"><span>死区 DEADZONE</span><span><input type="range" id="deadzone" min="0" max="0.4" step="0.01" value="0.08" style="width:110px;vertical-align:middle"> <b id="dzVal" class="mono">0.08</b></span></div>
+                    <div class="kv"><span>摇杆曲线</span><span id="curveLabel">线性</span></div>
+                    <div class="kv"><span>振动强度</span><span id="rumbleStrength">1.0</span></div>
+                </div>
+
+                <div class="card">
+                    <div class="hint">
+                        <b>使用提示</b><br>
+                        1. 先用 <code>USB</code> 或有线连接手柄，再按 <code>任意键</code> 唤醒页面识别。<br>
+                        2. 浏览器需支持 Gamepad API：Chrome / Edge 最佳，Firefox 需在权限设置中允许。<br>
+                        3. 无线手柄无数据时，先按一下手柄上的 Home/PS 键。<br>
+                        4. 部分手柄 <code>mapping</code> 为 <code>""</code>（非标准），按钮名称会显示为原始索引。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="empty-overlay" id="emptyOverlay">
+        <div class="empty-card">
+            <div class="big-icon">🎮</div>
+            <h3>等待手柄连接</h3>
+            <p>请连接手柄，然后按下手柄上的任意按键以唤醒浏览器识别。</p>
+            <p style="font-size:12px">若已连接仍未识别：拔插一次 / 按 <span class="kbd">Home</span> 或 <span class="kbd">PS</span> 键 / 更换 Chrome 或 Edge 浏览器。</p>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // ====== 常量 ======
+            const STANDARD_BUTTONS = [
+                'A / ✕', 'B / ○', 'X / □', 'Y / △',
+                'LB / L1', 'RB / R1', 'LT / L2', 'RT / R2',
+                'Back / Share', 'Start / Options', 'LS 按下', 'RS 按下',
+                '↑ 上', '↓ 下', '← 左', '→ 右',
+                'Guide / Home'
+            ];
+
+            const DPAD_MAP = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+
+            const RATE_BUCKETS = [0, 30, 60, 90, 120, 160, 250, 500, 1000, 2000];
+
+            // ====== DOM ======
+            const $ = (id) => document.getElementById(id);
+            const el = {
+                statusPill: $('statusPill'), statusText: $('statusText'),
+                deviceBar: $('deviceBar'),
+                btnGrid: $('btnGrid'), btnCountTag: $('btnCountTag'),
+                stickL: $('stickL'), stickR: $('stickR'),
+                statsL: $('statsL'), statsR: $('statsR'),
+                trigFill0: $('trigFill0'), trigFill1: $('trigFill1'),
+                trigVal0: $('trigVal0'), trigVal1: $('trigVal1'), otherAxes: $('otherAxes'),
+                rateChart: $('rateChart'), hist: $('hist'),
+                rateNow: $('rateNow'), ratePeak: $('ratePeak'),
+                intervalAvg: $('intervalAvg'), frameRate: $('frameRate'),
+                infoConnected: $('infoConnected'), infoId: $('infoId'),
+                infoMapping: $('infoMapping'), infoStandard: $('infoStandard'),
+                infoButtons: $('infoButtons'), infoAxes: $('infoAxes'),
+                infoRumble: $('infoRumble'), infoTs: $('infoTs'),
+                deadzone: $('deadzone'), dzVal: $('dzVal'),
+                emptyOverlay: $('emptyOverlay'), toast: $('toast'),
+                driftNote: $('driftNote'),
+                btnDrift: $('btnDrift'), btnCal: $('btnCal'),
+                btnRate: $('btnRate'), btnRateReset: $('btnRateReset'),
+                curveLabel: $('curveLabel'), rumbleStrength: $('rumbleStrength'),
+                rumbleNote: $('rumbleNote'),
+            };
+
+            // ====== 状态 ======
+            const state = {
+                activeIndex: null,
+                userPicked: false,         // 用户是否显式点选了设备（点选后不再自动切走）
+                pads: new Map(),           // index -> gamepad 快照
+                deadzone: 0.08,
+                prevButtons: [],           // 上一帧按钮按下状态
+                pressCounts: [],           // 每个按钮累计按下次数
+                calib: { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } }, // 静态零点
+                drift: { active: false, restTimer: 0, lastMove: 0, maxResidual: 0, samples: 0, worst: null },
+                rate: {
+                    running: false,
+                    samples: [],   // 事件时间戳
+                    rateSamples: [], // 每秒速率
+                    lastEvent: 0,
+                    peak: 0,
+                },
+                lastSnapshot: { L: { x: 0, y: 0, r: 0 }, R: { x: 0, y: 0, r: 0 } },
+                builtFor: null,            // 按钮网格当前对应的设备 index
+                frameTimes: [],
+            };
+
+            const histCounts = new Array(RATE_BUCKETS.length).fill(0);
+
+            // ====== 工具 ======
+            function toast(msg, ms = 1600) {
+                el.toast.textContent = msg;
+                el.toast.classList.add('show');
+                clearTimeout(toast._t);
+                toast._t = setTimeout(() => el.toast.classList.remove('show'), ms);
+            }
+
+            function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+            function applyDeadzone(v, dz) {
+                const a = Math.abs(v);
+                if (a <= dz) return 0;
+                const sign = v < 0 ? -1 : 1;
+                return sign * ((a - dz) / (1 - dz));
+            }
+
+            function fmt(n, d = 3) { return n.toFixed(d); }
+
+            // ====== 手柄列表 ======
+            function getPads() {
+                return navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+            }
+
+            function pickPad() {
+                const pads = getPads();
+                if (!pads.length) return null;
+                if (state.activeIndex != null) {
+                    const found = pads.find((p) => p.index === state.activeIndex);
+                    if (found) return found;
+                    // 用户显式选中的设备已不存在：清除选择，允许自动回落到第一个
+                    state.activeIndex = null;
+                    state.userPicked = false;
+                }
+                return pads[0];
+            }
+
+            // 增量渲染设备条：复用 DOM 节点，避免每帧重建导致点击事件在按下/抬起之间丢失
+            function renderDeviceBar() {
+                const pads = getPads();
+                const seen = new Set();
+
+                pads.forEach((p) => {
+                    seen.add(p.index);
+                    let chip = el.deviceBar.querySelector(`.device-chip[data-index="${p.index}"]`);
+                    if (!chip) {
+                        chip = document.createElement('div');
+                        chip.className = 'device-chip';
+                        chip.dataset.index = p.index;
+                        chip.addEventListener('click', () => {
+                            if (state.activeIndex === p.index) return;
+                            state.activeIndex = p.index;
+                            state.userPicked = true;
+                            resetPerDevice();
+                            renderDeviceBar();
+                            toast(`已切换到 #${p.index}`);
+                        });
+                        el.deviceBar.appendChild(chip);
+                    }
+                    const label = `#${p.index} ${p.id}`;
+                    if (chip.textContent !== label) chip.textContent = label;
+                    if (chip.title !== p.id) chip.title = p.id;
+                    chip.classList.toggle('active', p.index === state.activeIndex);
+                });
+
+                // 移除已断开的设备
+                Array.from(el.deviceBar.children).forEach((chip) => {
+                    if (!seen.has(Number(chip.dataset.index))) chip.remove();
+                });
+            }
+
+            function setConnected(on, pad) {
+                el.statusPill.classList.toggle('on', on);
+                el.statusText.textContent = on ? `已连接 · ${pad.id.slice(0, 42)}` : '等待连接手柄';
+                el.emptyOverlay.classList.toggle('hidden', on);
+            }
+
+            // ====== 按钮面板 ======
+            function buildButtonGrid(pad) {
+                const count = pad.buttons.length;
+                el.btnGrid.innerHTML = '';
+                state.pressCounts = new Array(count).fill(0);
+                state.prevButtons = new Array(count).fill(false);
+
+                for (let i = 0; i < count; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'btn-cell';
+                    cell.dataset.index = i;
+                    const name = pad.mapping === 'standard'
+                        ? (STANDARD_BUTTONS[i] || `按钮 ${i}`)
+                        : `按钮 ${i}`;
+                    if (pad.mapping !== 'standard') cell.classList.add('unmapped');
+                    cell.innerHTML = `<span class="idx">${i}</span><span class="nm" title="${name}">${name}</span><span class="cnt">0</span>`;
+                    el.btnGrid.appendChild(cell);
+                }
+            }
+
+            function updateButtons(pad) {
+                let pressedCount = 0;
+                const cells = el.btnGrid.children;
+                for (let i = 0; i < pad.buttons.length; i++) {
+                    const b = pad.buttons[i];
+                    const pressed = !!b.pressed || b.value > 0.5;
+                    const cell = cells[i];
+                    if (!cell) continue;
+                    if (pressed) pressedCount++;
+
+                    // 边沿计数
+                    if (pressed && !state.prevButtons[i]) {
+                        state.pressCounts[i] = (state.pressCounts[i] || 0) + 1;
+                        if (cell.lastElementChild) cell.lastElementChild.textContent = state.pressCounts[i];
+                    }
+                    state.prevButtons[i] = pressed;
+
+                    cell.classList.toggle('pressed', pressed);
+
+                    // 十字键高亮
+                    const dir = DPAD_MAP[i];
+                    if (dir) {
+                        const slot = document.querySelector(`.dpad [data-dpad="${dir}"]`);
+                        if (slot) slot.classList.toggle('on', pressed);
+                    }
+                }
+                el.btnCountTag.textContent = `${pressedCount} / ${pad.buttons.length} 已按下`;
+            }
+
+            // ====== 摇杆画布 ======
+            function setupCanvas(canvas) {
+                const dpr = window.devicePixelRatio || 1;
+                const size = 150;
+                canvas.width = size * dpr;
+                canvas.height = size * dpr;
+                canvas.style.width = size + 'px';
+                canvas.style.height = size + 'px';
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+                return { ctx, size };
+            }
+
+            const canvases = {
+                L: setupCanvas(el.stickL),
+                R: setupCanvas(el.stickR),
+            };
+
+            let canvasPalette = {};
+            function readCanvasPalette() {
+                const s = getComputedStyle(document.documentElement);
+                const g = (k, fb) => (s.getPropertyValue(k) || '').trim() || fb;
+                canvasPalette = {
+                    bg: g('--canvas-bg', 'rgba(12,16,21,0.9)'),
+                    line: g('--canvas-line', '#2a2f38'),
+                    cross: g('--canvas-cross', '#1e242c'),
+                    dz: g('--canvas-dz', '#334155'),
+                    grid: g('--canvas-grid', '#1a2028'),
+                    dotBorder: g('--canvas-dot-border', 'rgba(0,0,0,0.6)'),
+                    accent: g('--canvas-accent', '#4ade80'),
+                    accentLine: g('--canvas-accent-line', 'rgba(74,222,128,0.55)'),
+                    accentFill0: g('--canvas-accent-fill0', 'rgba(74,222,128,0.35)'),
+                    accentFill1: g('--canvas-accent-fill1', 'rgba(74,222,128,0)'),
+                    warn: g('--canvas-warn', '#fbbf24'),
+                    muted: g('--canvas-muted', '#8b95a5'),
+                };
+            }
+            readCanvasPalette();
+
+            function drawStick(which, x, y, r, angle) {
+                const { ctx, size } = canvases[which];
+                const pal = canvasPalette;
+                const c = size / 2;
+                const radius = size / 2 - 8;
+                ctx.clearRect(0, 0, size, size);
+
+                // 背景圆
+                ctx.beginPath();
+                ctx.arc(c, c, radius, 0, Math.PI * 2);
+                ctx.fillStyle = pal.bg;
+                ctx.fill();
+                ctx.strokeStyle = pal.line;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // 十字线
+                ctx.strokeStyle = pal.cross;
+                ctx.beginPath();
+                ctx.moveTo(c - radius, c); ctx.lineTo(c + radius, c);
+                ctx.moveTo(c, c - radius); ctx.lineTo(c, c + radius);
+                ctx.stroke();
+
+                // 死区圆
+                const dzR = state.deadzone * radius;
+                if (dzR > 1) {
+                    ctx.beginPath();
+                    ctx.arc(c, c, dzR, 0, Math.PI * 2);
+                    ctx.strokeStyle = pal.dz;
+                    ctx.setLineDash([3, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                // 轨迹线
+                const px = c + x * radius;
+                const py = c - y * radius;
+                ctx.beginPath();
+                ctx.moveTo(c, c);
+                ctx.lineTo(px, py);
+                ctx.strokeStyle = r > 0.98 ? pal.warn : pal.accentLine;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // 位置点
+                ctx.beginPath();
+                ctx.arc(px, py, 7, 0, Math.PI * 2);
+                ctx.fillStyle = r > 0.98 ? pal.warn : pal.accent;
+                ctx.fill();
+                ctx.strokeStyle = pal.dotBorder;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // 角度文本
+                ctx.fillStyle = pal.muted;
+                ctx.font = '10px ui-monospace, Consolas, monospace';
+                ctx.textAlign = 'center';
+                const label = r > 0.02 ? `${angle.toFixed(0)}°` : '0°';
+                ctx.fillText(label, c, size - 2);
+            }
+
+            // ====== 摇杆统计 ======
+            function updateStickStats(el, x, y, r, angle) {
+                el.innerHTML =
+                    `X <b>${fmt(x)}</b> · Y <b>${fmt(y)}</b><br>` +
+                    `R <b>${fmt(r)}</b> · 角度 <b>${r > 0.02 ? angle.toFixed(0) + '°' : '—'}</b>`;
+            }
+
+            // ====== 漂移检测 ======
+            function updateDrift(rL, rR, now) {
+                const d = state.drift;
+                if (!d.active) return;
+
+                const r = Math.max(rL, rR);
+                if (r > 0.02) {
+                    // 有输入，重置静止计时
+                    d.lastMove = now;
+                    d.maxResidual = 0;
+                    return;
+                }
+
+                if (now - d.lastMove > 2000) {
+                    // 静止中，最大残留 = 静止期间观测到的偏移峰值应在移动时记录
+                    d.samples++;
+                }
+            }
+
+            function sampleDriftRest(rL, rR) {
+                const d = state.drift;
+                if (!d.active) return;
+                const r = Math.max(rL, rR);
+                if (r > 0.02) {
+                    d.maxResidual = 0;
+                    d.worst = null;
+                } else {
+                    if (r > d.maxResidual) {
+                        d.maxResidual = r;
+                        d.worst = rL >= rR ? '左摇杆' : '右摇杆';
+                    }
+                    d.samples++;
+                }
+            }
+
+            function renderDriftNote() {
+                const d = state.drift;
+                if (!d.active) {
+                    el.driftNote.textContent = '漂移检测：松手 2 秒后统计摇杆残留偏移，判断是否漂移。';
+                    return;
+                }
+                const res = d.maxResidual;
+                let verdict = '未检测到明显漂移';
+                if (res > 0.15) verdict = '⚠️ 漂移明显，建议校准或送修';
+                else if (res > 0.07) verdict = '⚠️ 存在轻微漂移';
+                else if (res > 0.03) verdict = '轻微偏移，处于可接受范围';
+
+                el.driftNote.innerHTML =
+                    `最大残留偏移 <b>${res.toFixed(3)}</b>（${d.worst || '—'}） · 判定：<b>${verdict}</b>` +
+                    `<br>提示：把摇杆静置 2 秒，读数越小越好（＜0.02 为优秀）。`;
+            }
+
+            // ====== 扳机 ======
+            function updateTriggers(pad) {
+                const b = pad.buttons;
+                const v0 = b[6] ? b[6].value : 0;
+                const v1 = b[7] ? b[7].value : 0;
+                el.trigFill0.style.width = (v0 * 100).toFixed(1) + '%';
+                el.trigFill1.style.width = (v1 * 100).toFixed(1) + '%';
+                el.trigVal0.textContent = v0.toFixed(2);
+                el.trigVal1.textContent = v1.toFixed(2);
+
+                // 其它模拟轴（轴 4 之后，非摇杆）
+                const extra = [];
+                for (let i = 4; i < pad.axes.length; i++) {
+                    extra.push(`轴${i}=${pad.axes[i].toFixed(2)}`);
+                }
+                el.otherAxes.textContent = extra.length ? extra.join('  ') : '无额外模拟轴';
+            }
+
+            // ====== 回报率 ======
+            function sampleDiff(a, b) {
+                // 返回两次采样的差异度量（0 表示无变化）
+                if (!a || !b) return 0;
+                let d = 0;
+                const n = Math.min(a.axes.length, b.axes.length);
+                for (let i = 0; i < n; i++) d += Math.abs(a.axes[i] - b.axes[i]);
+                const m = Math.min(a.buttons.length, b.buttons.length);
+                for (let i = 0; i < m; i++) {
+                    if (a.buttons[i].pressed !== b.buttons[i].pressed) d += 1;
+                }
+                return d;
+            }
+
+            function fingerprint(pad) {
+                if (!pad) return null;
+                return {
+                    axes: Array.from(pad.axes),
+                    buttons: Array.from(pad.buttons).map((b) => ({ pressed: b.pressed, value: b.value })),
+                };
+            }
+
+            function tickRate(now) {
+                const r = state.rate;
+                if (!r.running) return;
+
+                const pad = pickPad();
+                if (!pad) return;
+
+                const fp = fingerprint(pad);
+                if (sampleDiff(fp, r.lastSnapshot) > 0.001) {
+                    r.samples.push(now);
+                    r.lastEvent = now;
+                }
+                r.lastSnapshot = fp;
+
+                // 保留最近 2 秒样本
+                const cut = now - 2000;
+                while (r.samples.length && r.samples[0] < cut) r.samples.shift();
+
+                // 计算最近 1 秒事件数
+                const oneSecAgo = now - 1000;
+                let count = 0;
+                for (let i = r.samples.length - 1; i >= 0; i--) {
+                    if (r.samples[i] >= oneSecAgo) count++; else break;
+                }
+                if (count > r.peak) { r.peak = count; }
+
+                // 平均间隔
+                let avg = NaN;
+                if (r.samples.length > 2) {
+                    const gaps = [];
+                    for (let i = 1; i < r.samples.length; i++) gaps.push(r.samples[i] - r.samples[i - 1]);
+                    avg = gaps.reduce((s, v) => s + v, 0) / gaps.length;
+                }
+
+                el.rateNow.textContent = count;
+                el.ratePeak.textContent = r.peak;
+                el.intervalAvg.textContent = isNaN(avg) ? '—' : avg.toFixed(1);
+
+                // 每秒记录速率样本
+                if (r.samples.length && now - (r.lastRateSampleAt || 0) > 1000) {
+                    r.lastRateSampleAt = now;
+                    r.rateSamples.push(count);
+                    if (r.rateSamples.length > 120) r.rateSamples.shift();
+
+                    // 直方图
+                    const bi = RATE_BUCKETS.findIndex((b, i) => count < (RATE_BUCKETS[i + 1] ?? Infinity));
+                    const idx = bi === -1 ? RATE_BUCKETS.length - 1 : bi;
+                    if (idx >= 0 && idx < histCounts.length) histCounts[idx]++;
+                    renderHist();
+                }
+
+                drawRateChart();
+            }
+
+            function renderHist() {
+                const max = Math.max(...histCounts, 1);
+                const hot = histCounts.indexOf(max);
+                el.hist.innerHTML = histCounts
+                    .map((c, i) => `<div style="height:${(c / max) * 100}%" class="${i === hot && c > 0 ? 'hot' : ''}" title="${RATE_BUCKETS[i]}–${RATE_BUCKETS[i + 1] ?? '+'} Hz: ${c}"></div>`)
+                    .join('');
+            }
+
+            function drawRateChart() {
+                const canvas = el.rateChart;
+                const dpr = window.devicePixelRatio || 1;
+                const w = canvas.clientWidth, h = canvas.clientHeight;
+                if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+                    canvas.width = w * dpr;
+                    canvas.height = h * dpr;
+                }
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+
+                // 网格
+                const pal = canvasPalette;
+                ctx.strokeStyle = pal.grid;
+                ctx.lineWidth = 1;
+                for (let i = 1; i < 4; i++) {
+                    const y = (h / 4) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y); ctx.lineTo(w, y);
+                    ctx.stroke();
+                }
+
+                const data = state.rate.rateSamples;
+                if (data.length < 2) return;
+                const maxV = Math.max(...data, 1);
+                ctx.beginPath();
+                data.forEach((v, i) => {
+                    const x = (i / (data.length - 1)) * w;
+                    const y = h - (v / maxV) * (h - 6) - 3;
+                    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                });
+                ctx.strokeStyle = pal.accent;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // 填充
+                ctx.lineTo(w, h);
+                ctx.lineTo(0, h);
+                ctx.closePath();
+                const g = ctx.createLinearGradient(0, 0, 0, h);
+                g.addColorStop(0, pal.accentFill0);
+                g.addColorStop(1, pal.accentFill1);
+                ctx.fillStyle = g;
+                ctx.fill();
+            }
+
+            // ====== 设备信息 ======
+            function updateInfo(pad) {
+                el.infoConnected.textContent = pad ? '已连接' : '未连接';
+                el.infoId.textContent = pad ? pad.id : '—';
+                el.infoId.title = pad ? pad.id : '';
+                el.infoMapping.textContent = pad ? (pad.mapping || '（非标准）') : '—';
+                el.infoStandard.textContent = pad ? (pad.mapping === 'standard' ? '是' : '否（请检查驱动/浏览器）') : '—';
+                el.infoButtons.textContent = pad ? pad.buttons.length : '—';
+                el.infoAxes.textContent = pad ? pad.axes.length : '—';
+                el.infoRumble.textContent = pad ? (pad.vibrationActuator ? '可用' : '不可用') : '—';
+                el.infoTs.textContent = pad && pad.timestamp ? `${pad.timestamp.toFixed(0)} ms` : '—';
+            }
+
+            // ====== 震动 ======
+            async function rumble(kind) {
+                const pad = pickPad();
+                if (!pad) { toast('未检测到手柄'); return; }
+                const actuator = pad.vibrationActuator;
+                if (!actuator || !actuator.playEffect) {
+                    toast('该手柄或浏览器不支持震动');
+                    return;
+                }
+                const presets = {
+                    weak: { duration: 400, strongMagnitude: 0.2, weakMagnitude: 0.5 },
+                    medium: { duration: 600, strongMagnitude: 0.6, weakMagnitude: 0.6 },
+                    strong: { duration: 900, strongMagnitude: 1.0, weakMagnitude: 1.0 },
+                    dual: { duration: 700, strongMagnitude: 1.0, weakMagnitude: 0.0 },
+                };
+                try {
+                    await actuator.playEffect('dual-rumble', { startDelay: 0, ...presets[kind] });
+                    toast('已发送震动：' + kind);
+                } catch (e) {
+                    try {
+                        await actuator.playEffect('trigger-rumble', { startDelay: 0, ...presets[kind] });
+                        toast('已发送触发扳机震动');
+                    } catch (e2) {
+                        toast('震动失败：' + (e2.message || '不支持'));
+                    }
+                }
+            }
+
+            // ====== 主循环 ======
+            let lastFrame = 0;
+            let accRate = 0;
+
+            function loop(ts) {
+                requestAnimationFrame(loop);
+
+                // rAF 帧率
+                if (lastFrame) {
+                    const dt = ts - lastFrame;
+                    state.frameTimes.push(dt);
+                    if (state.frameTimes.length > 60) state.frameTimes.shift();
+                    const avg = state.frameTimes.reduce((s, v) => s + v, 0) / state.frameTimes.length;
+                    el.frameRate.textContent = (1000 / avg).toFixed(0);
+                }
+                lastFrame = ts;
+
+                const pad = pickPad();
+                const connected = !!pad;
+
+                // 仅在用户尚未显式选择设备时，才自动跟踪第一台手柄
+                if (pad && !state.userPicked && state.activeIndex !== pad.index) {
+                    state.activeIndex = pad.index;
+                }
+                // 切换设备后按钮网格需按新设备的按钮数重建
+                if (pad && state.builtFor !== pad.index) {
+                    buildButtonGrid(pad);
+                    state.builtFor = pad.index;
+                } else if (pad && el.btnGrid.children.length !== pad.buttons.length) {
+                    buildButtonGrid(pad);
+                }
+
+                setConnected(connected, pad || { id: '' });
+                renderDeviceBar();
+                updateInfo(pad);
+
+                if (!pad) {
+                    drawStick('L', 0, 0, 0, 0);
+                    drawStick('R', 0, 0, 0, 0);
+                    return;
+                }
+
+                // 摇杆
+                const rawLx = pad.axes[0] ?? 0, rawLy = pad.axes[1] ?? 0;
+                const rawRx = pad.axes[2] ?? 0, rawRy = pad.axes[3] ?? 0;
+
+                const xL = applyDeadzone(rawLx - state.calib.L.x, state.deadzone);
+                const yL = -applyDeadzone(rawLy - state.calib.L.y, state.deadzone);
+                const xR = applyDeadzone(rawRx - state.calib.R.x, state.deadzone);
+                const yR = -applyDeadzone(rawRy - state.calib.R.y, state.deadzone);
+
+                const rL = Math.hypot(xL, yL);
+                const rR = Math.hypot(xR, yR);
+                const aL = (Math.atan2(yL, xL) * 180) / Math.PI;
+                const aR = (Math.atan2(yR, xR) * 180) / Math.PI;
+
+                drawStick('L', xL, yL, rL, aL);
+                drawStick('R', xR, yR, rR, aR);
+                updateStickStats(el.statsL, xL, yL, rL, aL);
+                updateStickStats(el.statsR, xR, yR, rR, aR);
+                state.lastSnapshot = { L: { x: xL, y: yL, r: rL }, R: { x: xR, y: yR, r: rR } };
+
+                updateButtons(pad);
+                updateTriggers(pad);
+
+                // 漂移
+                const rawRL = Math.hypot(rawLx - state.calib.L.x, rawLy - state.calib.L.y);
+                const rawRR = Math.hypot(rawRx - state.calib.R.x, rawRy - state.calib.R.y);
+                sampleDriftRest(rawRL - state.deadzone > 0 ? rawRL : 0, rawRR - state.deadzone > 0 ? rawRR : 0);
+                renderDriftNote();
+
+                // 回报率
+                tickRate(ts);
+            }
+
+            // ====== 事件绑定 ======
+            function resetPerDevice() {
+                histCounts.fill(0);
+                state.rate.samples = [];
+                state.rate.rateSamples = [];
+                state.rate.peak = 0;
+                state.rate.lastSnapshot = null;
+                state.pressCounts = [];
+                state.prevButtons = [];
+                state.builtFor = null;
+                el.btnGrid.innerHTML = '';
+                // 复位十字键高亮、摇杆画布与统计，避免切换设备后残留上一台的读数
+                document.querySelectorAll('.dpad .slot.on').forEach((s) => s.classList.remove('on'));
+                drawStick('L', 0, 0, 0, 0);
+                drawStick('R', 0, 0, 0, 0);
+                updateStickStats(el.statsL, 0, 0, 0, 0);
+                updateStickStats(el.statsR, 0, 0, 0, 0);
+                el.trigFill0.style.width = '0%';
+                el.trigFill1.style.width = '0%';
+                el.trigVal0.textContent = '0.00';
+                el.trigVal1.textContent = '0.00';
+                renderHist();
+            }
+
+            window.addEventListener('gamepadconnected', (e) => {
+                state.pads.set(e.gamepad.index, e.gamepad);
+                toast('手柄已连接：' + e.gamepad.id.slice(0, 40));
+                // 用户已手动选过设备时不抢占选择，仅刷新列表
+                if (!state.userPicked || state.activeIndex == null) {
+                    state.activeIndex = e.gamepad.index;
+                    resetPerDevice();
+                }
+                renderDeviceBar();
+            });
+
+            window.addEventListener('gamepaddisconnected', (e) => {
+                toast('手柄已断开');
+                state.pads.delete(e.gamepad.index);
+                if (state.activeIndex === e.gamepad.index) {
+                    state.activeIndex = null;
+                    state.userPicked = false;
+                    resetPerDevice();
+                }
+                renderDeviceBar();
+            });
+
+            el.deadzone.addEventListener('input', () => {
+                state.deadzone = parseFloat(el.deadzone.value);
+                el.dzVal.textContent = state.deadzone.toFixed(2);
+            });
+
+            el.btnCal.addEventListener('click', () => {
+                const pad = pickPad();
+                if (!pad) { toast('未检测到手柄'); return; }
+                state.calib.L = { x: pad.axes[0] ?? 0, y: pad.axes[1] ?? 0 };
+                state.calib.R = { x: pad.axes[2] ?? 0, y: pad.axes[3] ?? 0 };
+                toast('已校准静态零点（松手状态下校准才准确）');
+            });
+
+            el.btnDrift.addEventListener('click', () => {
+                const d = state.drift;
+                d.active = !d.active;
+                d.maxResidual = 0;
+                d.worst = null;
+                d.samples = 0;
+                el.btnDrift.textContent = d.active ? '停止漂移检测' : '开始漂移检测';
+                el.btnDrift.classList.toggle('primary', d.active);
+                toast(d.active ? '开始漂移检测：请松开摇杆静置' : '已停止漂移检测');
+            });
+
+            el.btnRate.addEventListener('click', () => {
+                const r = state.rate;
+                r.running = !r.running;
+                if (r.running) {
+                    r.samples = [];
+                    r.rateSamples = [];
+                    r.peak = 0;
+                    r.lastSnapshot = null;
+                    histCounts.fill(0);
+                    renderHist();
+                    toast('开始测量回报率：持续转动摇杆或连按按键');
+                } else {
+                    toast('已停止测量');
+                }
+                el.btnRate.textContent = r.running ? '停止测回报率' : '开始测回报率';
+                el.btnRate.classList.toggle('primary', !r.running);
+            });
+
+            el.btnRateReset.addEventListener('click', () => {
+                state.rate.samples = [];
+                state.rate.rateSamples = [];
+                state.rate.peak = 0;
+                state.rate.lastSnapshot = null;
+                histCounts.fill(0);
+                el.rateNow.textContent = '0';
+                el.ratePeak.textContent = '0';
+                el.intervalAvg.textContent = '—';
+                renderHist();
+                drawRateChart();
+            });
+
+            document.querySelectorAll('[data-rumble]').forEach((b) => {
+                b.addEventListener('click', () => rumble(b.dataset.rumble));
+            });
+
+            // 键盘回退：无手柄时用键盘模拟按钮，方便验证界面
+            window.addEventListener('keydown', (e) => {
+                if (!pickPad() && !e.repeat) {
+                    const slot = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+                    if (slot) {
+                        const s = document.querySelector(`.dpad [data-dpad="${slot}"]`);
+                        s && s.classList.add('on');
+                    }
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                const slot = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+                if (slot) {
+                    const s = document.querySelector(`.dpad [data-dpad="${slot}"]`);
+                    s && s.classList.remove('on');
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                canvases.L = setupCanvas(el.stickL);
+                canvases.R = setupCanvas(el.stickR);
+                drawRateChart();
+            });
+
+            window.addEventListener('lab-themechange', () => {
+                readCanvasPalette();
+                drawRateChart();
+            });
+
+            // 页面可见性：后台时 chrome 会降低查询频率
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && state.rate.running) toast('页面切到后台，回报率测量会失真');
+            });
+
+            // 初始化
+            renderHist();
+            drawRateChart();
+            renderDeviceBar();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,372 @@
+/* 大模型天梯表专用样式：在 benchmark 的 style.css 之上做增量补充 */
+
+#center { display: inline-block; margin-bottom: 50px; margin-left: auto; margin-right: auto; text-align: right; font-size: 12px; }
+#head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  /* 与 #left 同宽：右侧说明栏自适应后，标题条要跟着一起收窄 */
+  width: calc(100% - var(--bm-panel-w, 212px) - 11px); box-sizing: border-box;
+  margin: 50px 0 12px; padding: 0 10px 0 20px;
+  text-align: left; font-size: 20px;
+}
+#head a { text-decoration: none; color: #676767; font-weight: bolder; text-shadow: 0 0 1px rgba(0, 0, 0, .4); font-family: "微软雅黑", "宋体", Geneva, sans-serif; line-height: 23px; }
+
+/* 筛选按钮：与标题同一行，底边对齐，右侧对齐「更新日期」 */
+#head .ftog {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 24px; margin: 0; padding: 0 8px 0 6px; font-size: 12px;
+  border: 1px solid #d5dbe3; border-radius: 6px; background: #fff; color: #5c6570;
+  cursor: pointer; position: relative;
+}
+#head .ftog svg { width: 14px; height: 14px; display: block; }
+#head .ftog .ftog-text { font-size: 12px; line-height: 1; }
+#head .ftog:hover,
+#head .ftog.on { color: #2b7ac7; border-color: #8ab6e8; background: #f4f8fd; }
+#head .ftog.has-filter::after {
+  content: ""; position: absolute; top: 3px; right: 3px;
+  width: 5px; height: 5px; border-radius: 50%; background: #2b7ac7;
+}
+
+/* 综合得分表头右侧：总数与更新日期。绝对定位，避免浮动换行把表头撑高 */
+#left thead th:last-child,
+.sticky-thead th:last-child { position: relative; }
+#left thead th:last-child > div,
+.sticky-thead th:last-child > div { float: none; line-height: 28px; }
+/* 「综合得分」标题靠左，与右侧的绝对定位数字分开展开，否则两者会叠在一起 */
+#left thead th:last-child .hd-label,
+.sticky-thead th:last-child .hd-label { float: left; }
+#left thead #info,
+.sticky-thead #info {
+  position: absolute; right: 10px; top: 0; float: none;
+  height: 28px; line-height: 28px; white-space: nowrap;
+  font-weight: 400; font-size: 12px;
+}
+#left thead #info b,
+.sticky-thead #info b { font-weight: 600; }
+#left thead #info span + span,
+.sticky-thead #info span + span { margin-left: 14px; }
+/* 窄屏：「综合得分」与右侧数字挤不下时，JS 会依次隐藏日期、总数（data-mode） */
+#left thead #info .info-date,
+.sticky-thead #info .info-date { margin-left: 14px; }
+
+/* 筛选条：默认收起，点「筛选」展开 */
+#filters { margin: 0 20px 12px; text-align: left; }
+#filters.is-collapsed { display: none; }
+#filters .frow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+#filters .flabel { color: #999; font-size: 12px; min-width: 58px; }
+#filters .fchip {
+  border: 1px solid #d9dde3; background: #fff; color: #4a5568; border-radius: 12px;
+  padding: 2px 9px; font-size: 12px; cursor: pointer; line-height: 18px;
+  transition: all .15s ease;
+}
+#filters .fchip:hover { border-color: #8ab6e8; color: #2b7ac7; }
+#filters .fchip.on { background: #2b7ac7; border-color: #2b7ac7; color: #fff; }
+#filters .fchip i { font-style: normal; margin-left: 5px; opacity: .65; font-size: 11px; }
+#filters .fchip.reset { color: #98a2b3; }
+
+/* 厂商图标（内联 SVG，见 scripts/fetch_vendor_logos.py）
+ * 内联而不是 <img>：currentColor 才能跟随文字颜色，也不产生额外请求。
+ * 尺寸/行高全部写死，避免每个行内元素触发字体度量回算。 */
+#left tbody tr .vl,
+#filters .fchip .vl {
+  display: inline-block; width: 14px; height: 14px; line-height: 0;
+  margin-right: 5px; vertical-align: -2px; color: #77808f;
+  contain: layout paint;
+}
+#left tbody tr .vl svg,
+#filters .fchip .vl svg,
+#left tbody tr .vl img,
+#filters .fchip .vl img {
+  display: block; width: 14px; height: 14px; fill: currentColor;
+}
+#left tbody tr .vl img,
+#filters .fchip .vl img,
+#chose_list .vl img {
+  -webkit-filter: grayscale(100%) contrast(1.05);
+  filter: grayscale(100%) contrast(1.05);
+  opacity: .78;
+}
+#left tbody tr:hover .vl { color: #2b7ac7; }
+#left tbody tr:hover .vl img { opacity: 1; }
+#filters .fchip .vl { margin-right: 4px; color: inherit; vertical-align: -2px; }
+/* 对比列里的厂商图标（与左侧榜单同一个 .vl 样式） */
+#chose_list .vl {
+  display: inline-block; width: 14px; height: 14px; line-height: 0;
+  margin-right: 5px; vertical-align: -2px; color: #77808f; contain: layout paint;
+}
+#chose_list .vl svg,
+#chose_list .vl img { display: block; width: 14px; height: 14px; fill: currentColor; }
+
+/* 表格里的标签 */
+/* 「大模型」列：主榜与对比列的表头、单元格都左对齐（全局 td/th 默认右对齐）。
+   单元格永远是单行：模型名超宽就省略号，徽标按行上的 data-bh 依次隐藏
+   （顺序：源 → 推理等级 → 厂商，见 llm-page.js 的 HIDE_ORDER）。
+   不能直接用 overflow:hidden 裁单元格（会把徽标整体切掉），
+   所以用 flex + nowrap，让徽标排在名字后面、由 JS 控制显隐。 */
+#left tbody td:nth-child(2),
+#left thead th:nth-child(2),
+.sticky-thead th:nth-child(2),
+#chose_list td:nth-child(2),
+#chose_head th:nth-child(2) { text-align: left; }
+#left tbody td:nth-child(2) {
+  /* 单行显示：名字放不下时自己省略，徽标不换行（太窄时由 JS 依次隐藏） */
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  white-space: nowrap; overflow: hidden;
+}
+#left tbody tr .mname {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  -webkit-flex: 0 1 auto; flex: 0 1 auto; min-width: 0;
+}
+#left tbody tr .vl,
+#left tbody tr .v,
+#left tbody tr .e,
+#left tbody tr .src {
+  -webkit-flex: 0 0 auto; flex: 0 0 auto;
+}
+#left tbody tr[data-bh="1"] .src,
+#left tbody tr[data-bh="2"] .src,
+#left tbody tr[data-bh="2"] .e,
+#left tbody tr[data-bh="3"] .src,
+#left tbody tr[data-bh="3"] .e,
+#left tbody tr[data-bh="3"] .v {
+  display: none;
+}
+#left tbody tr .v,
+#left tbody tr .e,
+#left tbody tr .src {
+  display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px;
+  font-size: 11px; line-height: 15px; vertical-align: 1px; white-space: nowrap;
+}
+#left tbody tr .v { background: #eef3fa; color: #47617f; }
+#left tbody tr .v0 { background: #eef3fa; color: #47617f; }
+#left tbody tr .v1 { background: #fdeef2; color: #a3496b; }
+#left tbody tr .v2 { background: #eefaf1; color: #3d7a4f; }
+#left tbody tr .v3 { background: #fdf5e8; color: #96672a; }
+#left tbody tr .v4 { background: #f1eefb; color: #5c4a9e; }
+#left tbody tr .v5 { background: #e8f7fa; color: #2d7a86; }
+#left tbody tr .v6 { background: #fdeff8; color: #9b3f7d; }
+#left tbody tr .v7 { background: #f2f4f7; color: #5b6472; }
+#left tbody tr .e { background: #f4f4f6; color: #6b7280; }
+#left tbody tr .e-max { background: #e8f0fe; color: #1a56b3; }
+#left tbody tr .e-high { background: #e9f6ec; color: #2f7d43; }
+#left tbody tr .e-medium { background: #fdf3e3; color: #8a6118; }
+#left tbody tr .e-low { background: #f3f4f6; color: #6b7280; }
+/* 新模型宽限期：核心榜尚未收录 */
+#left tbody tr .e-fresh { background: #fff6e6; color: #9a6b12; border: 1px solid #f0d9a8; }
+#left tbody tr .src { background: #f0f0f3; color: #7a7a85; }
+/* 未被核心榜（AA / Arena Agent）收录：证据较弱，标灰虚线提示（不影响得分） */
+#left tbody tr .src-solo {
+  background: #fff; color: #a0a0aa;
+  border: 1px dashed #d4d4dc;
+}
+
+/* 右侧说明面板 */
+#renew_list { font-size: 12px; color: #555; }
+/* 右侧说明面板：宽度由 JS 按「更新历史最长那一行」写成 --bm-hist-w（回退 212px） */
+#right { width: var(--bm-panel-w, 212px); box-sizing: border-box; }
+#renew_list .panel { text-align: left; padding: 4px 10px 10px 12px; }
+#renew_list h4 { margin: 12px 0 4px; font-size: 12px; color: #333; }
+#renew_list h4:first-child { margin-top: 4px; }
+/* 使用说明的 5 行：行间不要空行，紧凑排（margin 去掉、line-height 1.5）。
+   评分口径那几段之间本来也靠这个 margin，所以只对说明列表加 .intro-list 收紧。 */
+#renew_list p { margin: 0 0 6px; line-height: 1.7; color: #666; }
+#renew_list .intro-list p { margin-bottom: 0; line-height: 1.5; }
+#renew_list pre { text-align: left; margin: 4px 0 0; width: auto; font-family: Consolas, Monaco, monospace; font-size: 11px; line-height: 18px; color: #777; white-space: pre; }
+/* 更新历史按日期切块（render-llm.js 的 buildHistory）：屏幕外的块跳过排版，
+   但全量文本仍在 DOM 里，Ctrl+f 能搜到历史里的型号。
+   line-height 必须写死 18px（不是 1.6）：JS 按「行数 × 18px」写 contain-intrinsic-size，
+   用相对值的话缩小字号时行高跟着变，块高与估高不一致，滚动条会跳。 */
+#renew_list pre[style*="contain-intrinsic-size"] { content-visibility: auto; }
+
+/* 对比列 */
+#chose_list { display: none; }
+#chose_list .cmp-tag { color: #98a2b3; font-size: 11px; margin-left: 4px; }
+
+/* 搜索结果：大模型在前、厂商在后；得分数字右对齐，条用天梯同色系 */
+@media only screen and (min-width: 513px) {
+  #menu2 #search_result { width: 500px; }
+  #menu2 #search_result:before { left: 326px; }
+  #menu2 #search_result:after { left: 327px; }
+}
+#menu2 .search_head,
+#menu2 .search_row {
+  line-height: 26px;
+}
+#menu2 .search_head .s_name,
+#menu2 .search_row .s_name {
+  text-align: left;
+  justify-content: flex-start;
+}
+#menu2 .search_head .s_name { padding-left: 28px; }
+#menu2 .search_row .s_name {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+/* #menu2 i 是导航下拉箭头（absolute + right），搜索行里的厂商图标要改回行内 */
+#menu2 .search_row .s_name .vl {
+  position: static;
+  right: auto;
+  top: auto;
+  float: none;
+  border: 0;
+  -webkit-transform: none;
+  transform: none;
+  -webkit-flex: 0 0 14px;
+  flex: 0 0 14px;
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0 6px 0 0;
+  overflow: hidden;
+  line-height: 0;
+  color: #d5dbe3;
+}
+#menu2 .search_row .s_name .vl.vl-empty { visibility: hidden; }
+#menu2 .search_row .s_name .vl svg,
+#menu2 .search_row .s_name .vl img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+#menu2 .search_row .s_name .vl img {
+  -webkit-filter: grayscale(100%) brightness(1.7);
+  filter: grayscale(100%) brightness(1.7);
+  opacity: .92;
+}
+#menu2 .search_row .s_title {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#menu2 .search_head .s_kind,
+#menu2 .search_row .s_kind {
+  -webkit-flex: 0 0 124px;
+  flex: 0 0 124px;
+  text-align: left;
+  font-size: 11px;
+  color: #c8c8c8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 4px;
+}
+#menu2 .search_head .s_kind { color: #eee; font-size: 12px; font-weight: 700; }
+#menu2 .search_head .s_mark,
+#menu2 .search_row .s_mark {
+  -webkit-flex: 0 0 136px;
+  flex: 0 0 136px;
+}
+#menu2 .search_head .s_mark { text-align: right; }
+#menu2 .search_row .s_mark {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  gap: 6px;
+}
+#menu2 .search_row .s_track {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  height: 8px;
+  background: rgba(255, 255, 255, .14);
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 0;
+}
+#menu2 .search_row .s_fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #7eb6ea, #d7ecff);
+  min-width: 2px;
+}
+#menu2 .search_row .s_num {
+  -webkit-flex: 0 0 44px;
+  flex: 0 0 44px;
+  text-align: right;
+  color: #f3f6f8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+@media only screen and (max-width: 512px) {
+  #menu2 .search_head .s_kind,
+  #menu2 .search_row .s_kind { -webkit-flex-basis: 72px; flex-basis: 72px; }
+  #menu2 .search_head .s_mark,
+  #menu2 .search_row .s_mark { -webkit-flex-basis: 108px; flex-basis: 108px; }
+  #menu2 .search_row .s_num { -webkit-flex-basis: 40px; flex-basis: 40px; }
+}
+
+/* 窄屏：右侧说明面板移到下方 */
+@media only screen and (max-width: 902px) {
+  #left, #head, html.bm-compare-on #left { width: 100%; }
+  #right { float: none; width: auto; margin: 0; border-left: 0; }
+  #renew_list .panel { max-width: none; }
+}
+
+/* 主表列宽：用 colgroup 固定百分比。
+   以前是 th 的 width="52%"，表头里的「综合得分 + 总数 + 更新日期」在窄屏比整行还宽，
+   自动布局会把「综合得分」列撑到内容宽（甚至超出屏幕），把大模型列挤到 40px。
+   固定布局后列宽不再受表头文字影响，超宽的内容自己省略。 */
+#left table{table-layout:fixed;width:100%;}
+#left .lc-rank{width:56px;}
+#left .lc-name{width:52%;}
+@media only screen and (max-width: 902px) {
+  #left .lc-rank{width:40px;}
+  #left .lc-name{width:58%;}
+}
+
+/* 深色主题覆盖 */
+html[data-theme="dark"] #head a { color: #b8bec7; text-shadow: none; }
+html[data-theme="dark"] #head .ftog { border-color: #2f3540; background: #1b1f26; color: #a7b0be; }
+html[data-theme="dark"] #head .ftog:hover,
+html[data-theme="dark"] #head .ftog.on { color: #7ab3ef; border-color: #3c6ea3; background: #1b2838; }
+html[data-theme="dark"] #head .ftog.has-filter::after { background: #7ab3ef; }
+
+html[data-theme="dark"] #filters .flabel { color: #8a93a2; }
+html[data-theme="dark"] #filters .fchip { border-color: #2f3540; background: #1b1f26; color: #b8c1ce; }
+html[data-theme="dark"] #filters .fchip:hover { border-color: #4f8ac7; color: #7ab3ef; }
+html[data-theme="dark"] #filters .fchip.on { background: #2b7ac7; border-color: #2b7ac7; color: #fff; }
+html[data-theme="dark"] #filters .fchip.reset { color: #7d8796; }
+
+html[data-theme="dark"] #left tbody tr .vl,
+html[data-theme="dark"] #chose_list .vl { color: #9aa3b2; }
+html[data-theme="dark"] #left tbody tr:hover .vl { color: #7ab3ef; }
+html[data-theme="dark"] #left tbody tr .vl img,
+html[data-theme="dark"] #filters .fchip .vl img,
+html[data-theme="dark"] #chose_list .vl img {
+  -webkit-filter: grayscale(100%) brightness(1.7);
+  filter: grayscale(100%) brightness(1.7);
+  opacity: .88;
+}
+
+html[data-theme="dark"] #left tbody tr .v,
+html[data-theme="dark"] #left tbody tr .v0 { background: rgba(71, 97, 127, .28); color: #9fc5f0; }
+html[data-theme="dark"] #left tbody tr .v1 { background: rgba(163, 73, 107, .26); color: #f09bb9; }
+html[data-theme="dark"] #left tbody tr .v2 { background: rgba(61, 122, 79, .26); color: #8cd4a1; }
+html[data-theme="dark"] #left tbody tr .v3 { background: rgba(150, 103, 42, .26); color: #e8be7d; }
+html[data-theme="dark"] #left tbody tr .v4 { background: rgba(92, 74, 158, .28); color: #bfb1f5; }
+html[data-theme="dark"] #left tbody tr .v5 { background: rgba(45, 122, 134, .26); color: #84d6e3; }
+html[data-theme="dark"] #left tbody tr .v6 { background: rgba(155, 63, 125, .26); color: #ec99d0; }
+html[data-theme="dark"] #left tbody tr .v7 { background: rgba(91, 100, 114, .28); color: #b7c0ce; }
+html[data-theme="dark"] #left tbody tr .e,
+html[data-theme="dark"] #left tbody tr .e-low { background: rgba(107, 114, 128, .22); color: #9ca3af; }
+html[data-theme="dark"] #left tbody tr .e-max { background: rgba(26, 86, 179, .28); color: #8bb8ff; }
+html[data-theme="dark"] #left tbody tr .e-high { background: rgba(47, 125, 67, .28); color: #86d99c; }
+html[data-theme="dark"] #left tbody tr .e-medium { background: rgba(138, 97, 24, .28); color: #e6bf73; }
+html[data-theme="dark"] #left tbody tr .e-fresh { background: rgba(154, 107, 18, .25); color: #ecc472; border-color: rgba(240, 217, 168, .3); }
+html[data-theme="dark"] #left tbody tr .src { background: rgba(122, 122, 133, .2); color: #a5aab5; }
+html[data-theme="dark"] #left tbody tr .src-solo { background: transparent; color: #8e929e; border-color: #3d434f; }
+
+html[data-theme="dark"] #renew_list { color: #9ba3af; }
+html[data-theme="dark"] #renew_list h4 { color: #d6dbe3; }
+html[data-theme="dark"] #renew_list p { color: #9ba3af; }
+html[data-theme="dark"] #renew_list pre { color: #8b94a3; }
+html[data-theme="dark"] #chose_list .cmp-tag { color: #8b95a5; }

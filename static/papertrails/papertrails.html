@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <base href="/static/papertrails/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>折纸旅途 · Papertrails</title>
+    <meta name="description" content="折纸旅途（Papertrails）：3D 立体折纸书无尽探索游戏，五大地貌、昼夜雨雪与剪纸生灵，支持最多 4 人不同主角与多手柄同屏。" />
+    <meta name="theme-color" content="#1c130d" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23251911'/%3E%3Cpath d='M3 12L8 3l5 9H3z' fill='%23d9573f'/%3E%3Ccircle cx='8' cy='9.2' r='2' fill='%23ffc45a'/%3E%3C/svg%3E" />
+    <style>:root{--bg:#1c130d;--paper:#f3e6cc;--paper-dim:#cbb896;--ink:#3c2618;--glass:#1d140eb8;--glass-strong:#1a120df0;--border:#f0d6aa3d;--border-hi:#ffd4849e;--gold:#ffc45a}html,body{background:var(--bg);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Hiragino Sans GB,Microsoft YaHei,Noto Sans SC,Georgia,serif;overflow:hidden}canvas#atlas{touch-action:none;cursor:pointer;outline:none;width:100%;height:100%;display:block;position:fixed;inset:0}#pt-load{z-index:40;color:var(--paper);text-align:center;background:radial-gradient(circle at 50% 45%,#2f2016 0%,#1c130d 72%);flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:24px;transition:opacity .5s;display:flex;position:fixed;inset:0}#pt-load.done{opacity:0;pointer-events:none}#pt-load .pt-load-title{letter-spacing:.14em;color:#ffe7be;font-size:24px;font-weight:700}#pt-load small{color:var(--paper-dim);letter-spacing:.08em;font-size:13px}#pt-topbar{top:max(10px, env(safe-area-inset-top));z-index:12;pointer-events:none;justify-content:space-between;align-items:center;gap:8px;display:flex;position:fixed;left:12px;right:12px}.pt-bar-group{pointer-events:auto;flex-wrap:wrap;align-items:center;gap:6px;display:flex}.pt-pill{background:var(--glass);border:1px solid var(--border);height:32px;color:var(--paper);letter-spacing:.02em;-webkit-backdrop-filter:blur(8px);cursor:pointer;border-radius:999px;align-items:center;gap:6px;padding:0 11px;font-size:12px;font-weight:500;text-decoration:none;transition:background .16s,border-color .16s,transform .12s;display:inline-flex;box-shadow:0 4px 16px #0a060352}.pt-pill:hover{border-color:var(--border-hi);color:#fff2d6;background:#2e2016e0}.pt-pill:active{transform:scale(.97)}.pt-pill.fps{color:var(--gold);cursor:default;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}#pt-slots{flex-wrap:wrap;align-items:center;gap:5px;display:inline-flex}.pt-slot-pill{color:#f3e6cca6;cursor:pointer;-webkit-backdrop-filter:blur(6px);background:#1d140e7a;border:1px dashed #f0d6aa3d;border-radius:999px;align-items:center;gap:5px;height:30px;padding:0 10px;font-size:12px;transition:all .18s;display:inline-flex}.pt-slot-pill:hover{border-color:var(--hero-col);color:#fff;background:#2a1d14c7}.pt-slot-pill.active{border:1px solid var(--hero-col);color:#fff4de;background:#221710d6;box-shadow:0 0 0 1px #0003,0 4px 12px #00000059}.pt-dot{background:var(--hero-col);width:8px;height:8px;box-shadow:0 0 8px var(--hero-col);border-radius:50%;flex-shrink:0}.pt-slot-pill:not(.active) .pt-dot{opacity:.45;box-shadow:none}.pt-sdev{opacity:.85;font-size:11px}#hint{z-index:10;text-align:center;letter-spacing:.06em;color:#fff0d6db;text-shadow:0 1px 8px #140a00bf;pointer-events:none;opacity:0;font:500 13px/1.6 -apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,Georgia,serif;transition:opacity 1.2s;position:fixed;bottom:4vh;left:16px;right:16px}#hint.on{opacity:1}#pt-toast{z-index:30;opacity:0;pointer-events:none;border:1px solid var(--border-hi);color:#fff2d6;letter-spacing:.04em;white-space:nowrap;text-overflow:ellipsis;background:#1c130de6;border-radius:999px;max-width:90vw;padding:8px 16px;font-size:13px;transition:opacity .22s,transform .22s;position:fixed;bottom:24px;left:50%;overflow:hidden;transform:translate(-50%,14px);box-shadow:0 10px 28px #00000073}#pt-toast.show{opacity:1;transform:translate(-50%)}#pt-modal{z-index:25;-webkit-backdrop-filter:blur(7px);touch-action:auto;background:#100a06ad;justify-content:center;align-items:center;padding:16px;display:none;position:fixed;inset:0}#pt-modal.open{display:flex}.pt-card{background:var(--glass-strong);width:100%;max-width:640px;max-height:min(88vh,740px);color:var(--paper);box-sizing:border-box;border:1.5px solid #ebc4846b;border-radius:14px;padding:18px 20px;overflow-y:auto;box-shadow:0 0 0 3px #120c08b8,0 24px 64px #000000b8}.pt-head{border-bottom:1px solid #f0d6aa2e;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;display:flex}.pt-title{color:#ffe3b0;letter-spacing:.04em;font-size:18px;font-weight:700}.pt-title span{color:var(--paper-dim);margin-left:8px;font-size:12px;font-weight:400}.pt-actions{align-items:center;gap:8px;display:flex}.pt-btn{color:var(--paper);cursor:pointer;background:#2d2017eb;border:1px solid #ebc48447;border-radius:8px;justify-content:center;align-items:center;gap:5px;padding:6px 12px;font-size:12px;text-decoration:none;transition:border-color .15s,background-color .15s,color .15s;display:inline-flex}.pt-btn:hover,.pt-btn.active{border-color:var(--gold);color:#fff2d1;background:#4a3422f5}.pt-btn.primary{color:#ffe3b0;border-color:#ffc45a85}.pt-sec{margin-top:16px}.pt-sec-head{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;display:flex}.pt-sec h3{color:var(--gold);letter-spacing:.08em;margin:0;font-size:12px;font-weight:600}.pt-pad-badge{color:var(--paper-dim);background:#ffffff0f;border:1px solid #ffffff1f;border-radius:999px;padding:2px 9px;font-size:11px}.pt-pad-badge.connected{color:#aef2b8;background:#5ec96f29;border-color:#5ec96f8c}.pt-hero-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;display:grid}.pt-hero-card{text-align:left;color:#f3e6ccb8;cursor:pointer;background:#261b14b8;border:1px dashed #ebc4843d;border-radius:10px;padding:10px 12px;transition:all .16s}.pt-hero-card:hover{border-color:var(--hero-col);color:#fff}.pt-hero-card.active{border:1px solid var(--hero-col);color:#fff4de;background:#36261beb}.pt-hc-top{align-items:center;gap:7px;font-size:13px;display:flex}.pt-hc-top b{font-weight:600}.pt-hc-state{opacity:.8;margin-left:auto;font-size:11px}.pt-hc-desc{color:var(--paper-dim);margin-top:4px;font-size:11px}.pt-hc-ctrl{color:#ffe3b0;opacity:.9;margin-top:4px;font-size:11px}.pt-row{flex-wrap:wrap;gap:7px;margin-top:8px;display:flex}.pt-keys{color:#e2d3b8;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;font-size:12px;display:grid}.pt-keys div{border-bottom:1px dashed #ffffff14;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;display:flex}.pt-keys kbd{color:#ffe3b0;white-space:nowrap;background:#160f0ae6;border:1px solid #ebc48447;border-radius:4px;padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}.pt-foot{color:#a7967c;border-top:1px solid #ffffff1a;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:15px;padding-top:10px;font-size:11px;display:flex}.pt-foot a{color:#e2b878;text-decoration:none}.pt-foot a:hover{text-decoration:underline}@media (max-width:640px){.pt-sname{display:none}.pt-slot-pill:after{content:attr(data-short)}.pt-hero-grid,.pt-keys{grid-template-columns:1fr}}</style>
+    <link rel="stylesheet" href="./homestead/homestead.css?v=2" />
+    <!-- 家园模块必须先于主包执行：主包启动时会调用 window.PTHooks.boot -->
+    <script type="module" src="./homestead/hs-main.js?v=2"></script>
+    <script type="module" crossorigin src="./assets/index-hs1.js?v=2"></script>
+  </head>
+  <body>
+    <canvas id="atlas" tabindex="0"></canvas>
+
+    <div id="pt-load">
+      <div class="pt-load-title">折纸旅途 · Papertrails</div>
+      <small>正在翻开立体折纸书与四位旅人…</small>
+    </div>
+
+    <div id="pt-topbar">
+      <div class="pt-bar-group">
+        <a class="pt-pill" href="/">← 首页</a>
+        <div id="pt-slots" aria-label="同屏角色切换"></div>
+      </div>
+      <div class="pt-bar-group">
+        <span class="pt-pill fps" id="pt-fps" style="display:none">60 FPS</span>
+        <button class="pt-pill" type="button" id="pt-stats" title="打开折纸地图查看收集进度">
+          <span>🌿 <b id="pt-scraps">0</b></span>
+          <span>·</span>
+          <span>🏮 <b id="pt-lanterns">0</b></span>
+        </button>
+        <button class="pt-pill" type="button" id="pt-btn-map">🗺 地图</button>
+        <button class="pt-pill" type="button" id="pt-btn-menu">⚙ 菜单</button>
+      </div>
+    </div>
+
+    <div id="hint">WASD 行走 &nbsp;·&nbsp; 按住空格跳更高 &nbsp;·&nbsp; E 交互/收养 &nbsp;·&nbsp; F 砍树/攻击/建造 &nbsp;·&nbsp; Q 技能 &nbsp;·&nbsp; C 家园手册 &nbsp;·&nbsp; 1-4 切换人数 &nbsp;·&nbsp; Tab 地图</div>
+    <div id="pt-toast" role="status" aria-live="polite"></div>
+
+    <div id="pt-modal" role="dialog" aria-modal="true" aria-label="折纸旅途菜单与合作设置">
+      <div class="pt-card">
+        <div class="pt-head">
+          <div class="pt-title">折纸旅途<span>Papertrails · 4P Co-op</span></div>
+          <div class="pt-actions">
+            <a class="pt-btn primary" href="/">返回首页</a>
+            <button class="pt-btn" type="button" id="pt-close">关闭 (Esc)</button>
+          </div>
+        </div>
+
+        <div class="pt-sec">
+          <div class="pt-sec-head">
+            <h3>同屏合作 · 四位不同主角（支持最多 4 只手柄同时控制）</h3>
+            <span class="pt-pad-badge" id="pt-pad-status">检测手柄中…</span>
+          </div>
+          <div class="pt-hero-grid" id="pt-hero-grid"></div>
+          <div class="pt-row">
+            <button class="pt-btn" type="button" data-pcount="1">1 人独行</button>
+            <button class="pt-btn" type="button" data-pcount="2">2 人同行</button>
+            <button class="pt-btn" type="button" data-pcount="3">3 人小队</button>
+            <button class="pt-btn" type="button" data-pcount="4">4 人同游</button>
+            <button class="pt-btn primary" type="button" id="pt-regroup">全员集合 (R)</button>
+            <button class="pt-btn" type="button" id="pt-pad-offset">手柄分配：手柄#1 → P1</button>
+          </div>
+        </div>
+
+        <div class="pt-sec">
+          <div class="pt-sec-head">
+            <h3>画面与氛围（实时生效）</h3>
+          </div>
+          <div class="pt-row">
+            <button class="pt-btn" type="button" data-quality="low">低画质</button>
+            <button class="pt-btn" type="button" data-quality="med">中画质</button>
+            <button class="pt-btn" type="button" data-quality="high">高画质</button>
+            <button class="pt-btn" type="button" id="pt-toggle-night">昼夜模式：白昼</button>
+            <button class="pt-btn" type="button" id="pt-toggle-view">镜头机位：标准跟随</button>
+            <button class="pt-btn" type="button" id="pt-toggle-music">背景钢琴：开启</button>
+            <button class="pt-btn" type="button" id="pt-toggle-sfx">折纸音效：开启</button>
+            <button class="pt-btn" type="button" id="pt-toggle-fps">性能帧率：关闭</button>
+            <button class="pt-btn primary" type="button" id="pt-new-seed">随机新世界</button>
+          </div>
+        </div>
+
+        <div class="pt-sec">
+          <div class="pt-sec-head">
+            <h3>手柄与键鼠操作指南</h3>
+          </div>
+          <div class="pt-keys">
+            <div><span>移动（支持模拟摇杆速度）</span><kbd>左摇杆 / 十字键</kbd></div>
+            <div><span>奔跑 / 慢步</span><kbd>RT·L3</kbd> / <kbd>LT</kbd></div>
+            <div><span>加入游戏 / 跳跃（按住更高）</span><kbd>A 键</kbd> / <kbd>Space</kbd></div>
+            <div><span>瞬移集合到队长身边</span><kbd>R3</kbd> / <kbd>R</kbd></div>
+            <div><span>环视微调 / 地图缩放</span><kbd>右摇杆</kbd> / <kbd>LT·RT</kbd></div>
+            <div><span>打开折纸地图</span><kbd>Y</kbd> / <kbd>Tab</kbd></div>
+            <div><span>切换镜头机位 / 昼夜</span><kbd>V</kbd>·<kbd>N</kbd></div>
+            <div><span>暂停与合作菜单</span><kbd>Start</kbd> / <kbd>Esc</kbd></div>
+            <div><span>P1 / P2 键盘</span><kbd>WASD</kbd> / <kbd>方向键+右Shift</kbd></div>
+            <div><span>P3 / P4 键盘</span><kbd>IJKL+U</kbd> / <kbd>小键盘8456+0</kbd></div>
+          </div>
+        </div>
+
+        <div class="pt-foot">
+          <span>支持 Xbox / DualSense / Switch Pro 等标准游戏手柄，接入后按 A 键自动加入！</span>
+          <span>原作 <a href="https://github.com/xikhar/papertrails" target="_blank" rel="noopener">xikhar/papertrails</a> · MIT</span>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>

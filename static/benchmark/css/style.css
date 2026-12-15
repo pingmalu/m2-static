@@ -1,0 +1,196 @@
+#center{display:block;width:100%;margin-bottom:50px;margin-left:auto;margin-right:auto;text-align:right;font-size:12px;}
+td,th{padding:5px 10px;text-align:right;}
+#center td div{background-color:#DDF0FF;color:#777;}
+/* 右侧说明/更新历史：宽度跟随 #right（不再写死 200px，否则长行被裁掉一半） */
+#renew_list pre{text-align:left;margin-left:12px;margin-top:5px;width:calc(100% - 12px);font-family:Arial,Helvetica,sans-serif;}
+/* 面板宽度（右侧说明栏 / 对比列共用）：
+   --bm-hist-w 由 JS 按「更新历史最长那一行」量出；
+   --bm-chose-w 由 compare-pin.js 按「对比列最长那一行」量出（≥ --bm-hist-w）。
+   平时（对比列未展开）主表用 --bm-hist-w 让出右栏宽度；
+   展开对比列时主表改用 --bm-chose-w，所以对比列左侧永远与主表右侧对齐。 */
+html{--bm-panel-w:var(--bm-hist-w, 212px);}
+html.bm-compare-on{--bm-panel-w:var(--bm-chose-w, var(--bm-hist-w, 212px));}
+/* 左侧榜单宽度 = 100% - 面板宽度 - 左边距(10px) - 1px 余量。
+   注意：展开对比列时这里**不变**（不再去掉 11px 间隙），
+   而是让对比列向左多延伸 11px（见 #chose_list 的 width），
+   这样对比列左边缘仍然与主表右边缘严格对齐，且主表不会因展开/收起而重排。 */
+#left{float:left;width:calc(100% - var(--bm-panel-w, 212px) - 11px);}
+
+/**************** 天梯表大表格性能优化（全量 DOM + 分块 content-visibility）
+ * 1) 行全部在 DOM 里（浏览器 Ctrl+f 能搜到任意一行），但每 400 行包进一个
+ *    .bm-chunk：`content-visibility:auto` 让屏幕外的块**完全跳过布局/绘制**，
+ *    首帧布局实测 2~5ms（整表一次性布局要 588ms）。
+ * 2) 块高由 JS 写成 style 的 height + contain-intrinsic-size（行数*24px），
+ *    与真实高度一致，滚动条长度不会跳。
+ * 3) 表头使用原生 position:sticky 留在 #left 内，天然继承 #center 的 12px 字体
+ *    与精确列宽，跟随 #menu2 显隐平滑过渡，无闪动卡顿。
+ ****************/
+#left .bm-table{table-layout:fixed;border-collapse:collapse;width:100%;margin:0;}
+#left .bm-table td,#left .bm-table th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#left tbody tr:nth-child(2n-1){transition:none;}
+/* 排名列宽要放得下 /hard 的 5 位数排名（17922）。12px Arial 每位数字约 6.7px，
+   5 位 ≈ 34px，加上左右各 10px padding 共 54px；52px 会把最后一位截成省略号。
+   62px 可容 6 位数，且与 #left .bm-c-rank 保持一致。 */
+.bm-col-rank{width:62px;}
+.bm-col-name{width:34%;}
+#left tbody tr{cursor:pointer;}
+/* 左右表头锁成同一条 28px（4 的倍数，125%/150%/175%/200% 缩放下均为整数物理像素，
+   避免 div 与 table 在半像素边界上取整方向相反导致 1px 高度差）。 */
+#left .bm-head-sticky{position:sticky;top:32px;z-index:9000;width:100%;height:28px;min-height:28px;max-height:28px;
+  box-sizing:border-box;overflow:hidden;box-shadow:none;
+  background:#808080;color:#F0F0F0;font-weight:bold;font-family:Arial,Helvetica,sans-serif;display:flex;
+  align-items:stretch;-webkit-transition:top .1s linear;transition:top .1s linear;}
+html.bm-nav-hidden #left .bm-head-sticky{top:0;}
+#left .bm-head-sticky>div{height:28px;max-height:28px;padding:0 10px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:28px;}
+#left .bm-c-rank{flex:0 0 62px;width:62px;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+#left .bm-c-name{flex:0 0 34%;width:34%;text-align:right;}
+#left .bm-c-mark{flex:1 1 0;min-width:0;text-align:right;}
+/* 行列表容器：行在文档流里（高度自然撑开），不再是虚拟列表的绝对定位池 */
+#left .bm-vlist{position:relative;width:100%;background:#fff;
+  font-family:Arial,Helvetica,sans-serif;overflow-anchor:none;}
+/* 分块：屏幕外的块跳过布局/绘制。高度由 JS 写成行内 style，
+   contain-intrinsic-size 只是「未布局时的估算高度」（必须等于真实高度）。
+   contain:content 把块内布局与外部隔离，避免行宽变化重排整页。 */
+#left .bm-chunk{content-visibility:auto;contain:content;}
+/* 整页退路（renderBenchmark）用的 <table class="bm-table bm-chunk"> 没有行内块高，
+   不能参与 content-visibility（估算高度不准会让滚动条跳），这里关掉。 */
+#left table.bm-chunk{content-visibility:visible;}
+#left .bm-row{position:relative;top:auto;left:auto;width:100%;height:24px;display:flex;align-items:center;
+  box-sizing:border-box;cursor:pointer;background:#fff;contain:layout style paint;overflow-anchor:none;
+  touch-action:manipulation;}
+#left .bm-row.bm-odd{background:#f5f5f5;}
+#left .bm-row:active{background:#d7ecff;}
+/* 导航显隐只走合成器 transform。滚动时不再动画 top/bottom（那些每一帧都要布局） */
+#menu2{transition:transform .1s linear;}
+html.bm-nav-hidden #menu2{transform:translate3d(0,-40px,0);}
+#malukepfoot{transition:transform .1s linear;}
+html.bm-nav-hidden #malukepfoot{transform:translate3d(0,calc(100% + 8px),0);}
+html.bm-nav-hidden .bm-sticky-clip{top:0 !important;}
+/* 吸顶克隆表不要 transition:all，宽高动画会让表头高度忽大忽小。
+   裁剪层固定 28px 且背景透明，只由 th 自身着底色，避免裁剪层比 table 行多画出 1px 灰边。 */
+.bm-sticky-clip{display:none;position:fixed;left:auto;z-index:30;height:28px;max-height:28px;overflow:hidden;
+  margin:0;padding:0;border:0;box-shadow:none;background:transparent;}
+.bm-sticky-clip .sticky-thead{position:static !important;top:auto !important;left:auto !important;display:table !important;
+  height:28px !important;max-height:28px !important;margin:0 !important;opacity:1 !important;
+  box-shadow:none !important;background:transparent;}
+.sticky-wrap .sticky-thead,.sticky-wrap .sticky-col,.sticky-wrap .sticky-intersect{transition:none !important;box-shadow:none !important;}
+#left .bm-row>div{padding:5px 10px;height:24px;line-height:14px;box-sizing:border-box;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#left .bm-row .bm-bar{background-color:#DDF0FF;color:#777;height:14px;line-height:14px;}
+/* 右侧更新历史：按日期切块（每块一个 <pre>），块高由 JS 写成行内 style，
+   屏幕外的块靠 content-visibility:auto 跳过排版（全量文本仍在 DOM 里，Ctrl+f 能搜到）。
+   一行就是一行：white-space:pre 且不折行，宽度由 #right 自适应（见上面的 --bm-hist-w）。
+   line-height 必须锁 14px：JS 按「行数 × 14px」写块高。 */
+#renew_list pre.bm-hist{white-space:pre;line-height:14px;overflow:visible;content-visibility:auto;}
+/* 说明栏与 /llm 同一套排版：<h4> 小标题加粗、<p> 正文换行。
+   以前整块是一个 <pre>，小标题没法单独加粗。
+   注意：
+   1) #center 是 text-align:right（主表数字要右对齐），所以 h4/p 必须显式写
+      text-align:left，否则会继承右对齐；
+   2) 左边要留出和更新历史（pre 的 margin-left:12px）一样的缩进，
+      否则标题会比历史行凸出 12px。 */
+#renew_list{text-align:left;}
+#renew_list h4{margin:12px 0 4px 12px;font-size:12px;font-weight:bold;color:#333;text-align:left;}
+#renew_list h4:first-child{margin-top:4px;}
+/* 使用说明的 5 行：行间不要空行（跟原来整块 <pre> 一样紧凑），
+   所以 margin 去掉、line-height 收到 1.5；与下一段标题的间距由 h4 的 margin-top 给。 */
+#renew_list p{margin:0 0 0 12px;line-height:1.5;color:#666;text-align:left;}
+/* 整页退路（renderBenchmark）的历史块：没有行内块高，直接换行、不参与 content-visibility */
+#renew_list pre.bm-hist-wrap{content-visibility:visible;white-space:pre-wrap;word-break:break-word;}
+@media only screen and (max-width: 902px) {
+  #left,
+  html.bm-compare-on #left{width:100%;}
+  /* 窄屏才允许对比列叠加在主表上方（宽度跟右栏一致，但不超视口 70%） */
+  #chose_list,.chose_list1,.chose_list2{width:min(var(--bm-hist-w, 212px), 70vw) !important;margin-top:0 !important;}
+}
+/* 宽度：默认 212px，由 JS 按「更新历史最长那一行」写成 --bm-hist-w 自适应。
+   border-box：宽度已包含左侧 1px 分割线，否则 #left 的 calc 会差 1px 导致右栏换行掉下去。 */
+#right{float:left;width:var(--bm-hist-w, 212px);box-sizing:border-box;border-left-style:inset;border-left-width:1px;margin-left:10px;border-left-color:rgba(255,255,255,0.4);}
+/* 窄屏右侧说明移到下方，占满整行。
+   必须写在基础规则之后，否则同特异度下会被上面的宽度盖掉。 */
+@media only screen and (max-width: 902px) {
+  #right{float:none;width:auto;margin-left:0;border-left:0;}
+}
+#head{margin:50px 20px 20px;text-align:left;font-size:20px;}
+#head a{text-decoration:none;color:#676767;font-weight:bolder;text-shadow:0px 0px 1px rgba(0,0,0,0.4);font-family:"微软雅黑","宋体",Geneva,sans-serif;line-height:23px;}
+/* 对比列始终 fixed，top 由 compare-pin.js 跟主表表头逐帧写上。
+   不要在 absolute/fixed 之间切换，也不要给 top 加过渡，否则越过阈值会跳一下。 */
+/* 对比列宽度 = 面板宽度 + 11px：右栏与主表之间有 11px 间隙（margin 10px + 1px），
+   对比列向左多延伸这 11px，它的左边缘就正好落在主表右边缘上（严格对齐），
+   主表宽度不用变，展开/收起对比列不会引起主表重排。 */
+#chose_list{display:none;position:fixed;right:0;width:calc(var(--bm-panel-w, 212px) + 11px);box-sizing:border-box;
+  margin-top:0;font-size:12px;
+  font-family:Arial,Helvetica,sans-serif;transition:none !important;z-index:9500;}
+.chose_list1,.chose_list2{position:fixed;top:auto;right:0;width:25%;margin-top:0;font-size:12px;transition:none !important;}
+html.bm-nav-hidden .chose_list2{top:auto;}
+#chose_list table{margin:0;border-collapse:collapse;border-spacing:0;}
+/* 左右表头同一套盒模型。height 在表格里只是最小值，所以同时锁最大高度，
+   并用 28px 行高、不要上下 padding，避免增减对比行或吸顶后被内容撑高。 */
+#left thead,
+#left thead tr,
+#left thead th,
+.sticky-wrap .sticky-thead,
+.sticky-wrap .sticky-thead tr,
+.sticky-wrap .sticky-thead th,
+#chose_head,
+#chose_head th{
+  box-sizing:border-box !important;
+  height:28px !important;
+  min-height:28px !important;
+  max-height:28px !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+#left thead th,.sticky-wrap .sticky-thead th,#chose_head th{
+  padding:0 10px !important;line-height:28px !important;font-size:12px !important;
+  font-family:Arial,Helvetica,sans-serif;white-space:nowrap !important;overflow:hidden !important;
+  vertical-align:middle;}
+#chose_head,#chose_head th{transition:none !important;background-color:#2ea879;}
+#chose_list td div{background-color:#80FAE6;}
+#chose_list tr.chose_one:hover{cursor:pointer;}
+/* 对比列同样要能完整显示 5 位排名，不要让表格自动布局把它挤成两行；
+   型号名也不换行（一行放不下时由 compare-pin.js 加宽对比列）。 */
+#chose_list td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+#chose_list td{white-space:nowrap;}
+#chose_list{overflow:hidden;}
+#chose_list tr.chose_one.chose_flash td{-webkit-animation:choseRowFlash 0.65s ease-in-out;animation:choseRowFlash 0.65s ease-in-out;}
+#chose_list tr.chose_one.chose_flash td div{-webkit-animation:choseBarFlash 0.65s ease-in-out;animation:choseBarFlash 0.65s ease-in-out;}
+@-webkit-keyframes choseRowFlash{0%,100%{background-color:transparent;}20%,65%{background-color:#ffe082;}42%{background-color:transparent;}}
+@keyframes choseRowFlash{0%,100%{background-color:transparent;}20%,65%{background-color:#ffe082;}42%{background-color:transparent;}}
+@-webkit-keyframes choseBarFlash{0%,100%{background-color:#80FAE6;}20%,65%{background-color:#ffd54f;}42%{background-color:#80FAE6;}}
+@keyframes choseBarFlash{0%,100%{background-color:#80FAE6;}20%,65%{background-color:#ffd54f;}42%{background-color:#80FAE6;}}
+table {font-family:Arial,Helvetica,sans-serif;}
+/* scrollbar started */
+::-webkit-scrollbar{width:10px;}
+::-webkit-scrollbar-thumb{background:rgba(27,27,27,0.3);}
+::-webkit-scrollbar-track{background-color:rgba(162,162,162,0.3);}
+/* scrollbar end */
+/* spinner */
+#spinner{width:40px;height:40px;position:fixed;z-index:100000;right:4%;margin-top:4%;}
+#spinner .spinner-icon{background-color:#FC6C1B;width:40px;height:40px;-webkit-animation:rotateplane 1.2s infinite ease-in-out;-moz-animation:rotateplane 1.2s infinite ease-in-out;-ms-animation:rotateplane 1.2s infinite ease-in-out;-o-animation:rotateplane 1.2s infinite ease-in-out;animation:rotateplane 1.2s infinite ease-in-out;}
+@-webkit-keyframes rotateplane{
+  0%{-webkit-transform:perspective(120px)}
+  50%{-webkit-transform:perspective(120px) rotateY(180deg)}
+  100%{-webkit-transform:perspective(120px) rotateY(180deg)  rotateX(180deg)}
+}
+@-moz-keyframes rotateplane{
+  0%{-moz-transform:perspective(120px)}
+  50%{-moz-transform:perspective(120px) rotateY(180deg)}
+  100%{-moz-transform:perspective(120px) rotateY(180deg)  rotateX(180deg)}
+}
+@-o-keyframes rotateplane{
+  0%{-o-transform:perspective(120px)}
+  50%{-o-transform:perspective(120px) rotateY(180deg)}
+  100%{-o-transform:perspective(120px) rotateY(180deg)  rotateX(180deg)}
+}
+@-ms-keyframes rotateplane{
+  0%{-ms-transform:perspective(120px)}
+  50%{-ms-transform:perspective(120px) rotateY(180deg)}
+  100%{-ms-transform:perspective(120px) rotateY(180deg)  rotateX(180deg)}
+}
+@keyframes rotateplane{
+  0%{transform:perspective(120px) rotateX(0deg) rotateY(0deg);-webkit-transform:perspective(120px) rotateX(0deg) rotateY(0deg)}
+  50%{transform:perspective(120px) rotateX(-180.1deg) rotateY(0deg);-webkit-transform:perspective(120px) rotateX(-180.1deg) rotateY(0deg)}
+  100%{transform:perspective(120px) rotateX(-180deg) rotateY(-179.9deg);-webkit-transform:perspective(120px) rotateX(-180deg) rotateY(-179.9deg);}
+}
+/* spinner end */

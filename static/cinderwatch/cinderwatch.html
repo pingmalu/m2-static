@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>烬望台 · Cinderwatch</title>
+<meta name="description" content="烬望台（Cinderwatch）：3D 等距视角自动对战塔防游戏，五大地貌、20 种怪物与 Boss，AI 自动代打，随时接管。">
+<meta id="vp" name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#020308">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="烬望台">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23090b11'/%3E%3Cpath d='M7 2h2v2h1v2h1v2h1v3h-1v2H9v1H7v-1H5v-2H4V8h1V6h1V4h1z' fill='%23ff8a3c'/%3E%3Cpath d='M7 7h2v2h1v2H9v1H7v-1H6V9h1z' fill='%23ffe2a0'/%3E%3C/svg%3E">
+<style>
+html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;height:100%;background:#020308;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{pointer-events:none}
+#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 ui-monospace,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;pointer-events:none}
+#load small{color:#a79e8a;font-weight:400;font-size:13px;letter-spacing:.02em;margin-top:4px}
+#safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+
+/* 帮助与地貌切换弹窗 */
+#cw-modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,3,8,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:auto}
+#cw-modal.open{display:flex}
+.cw-card{width:100%;max-width:540px;max-height:min(86vh,680px);overflow-y:auto;background:rgba(12,14,22,.96);border:2px solid #5d4c35;box-shadow:0 0 0 2px #0b0d14,0 24px 64px rgba(0,0,0,.78);color:#efe4cd;padding:18px 20px;box-sizing:border-box}
+.cw-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(232,176,74,.22)}
+.cw-title{font-size:17px;font-weight:700;color:#e8b04a;letter-spacing:.04em}
+.cw-title span{font-size:12px;color:#a79e8a;font-weight:400;margin-left:8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cw-actions{display:flex;align-items:center;gap:8px}
+.cw-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 11px;background:rgba(24,27,38,.95);border:1px solid #5d4c35;color:#efe4cd;font-size:12px;cursor:pointer;text-decoration:none;transition:border-color .15s,background-color .15s,color .15s}
+.cw-btn:hover,.cw-btn.active{border-color:#e8b04a;background:rgba(42,36,28,.95);color:#ffe2a0}
+.cw-btn.primary{border-color:#8a6a3a;color:#e8b04a}
+.cw-sec{margin-top:15px}
+.cw-sec h3{margin:0 0 8px;font-size:12px;font-weight:600;color:#e8b04a;letter-spacing:.06em;text-transform:uppercase}
+.cw-biomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cw-biomes .cw-btn{flex-direction:column;align-items:flex-start;padding:8px 10px;gap:2px}
+.cw-biomes .cw-btn b{font-size:13px;font-weight:600}
+.cw-biomes .cw-btn small{font-size:11px;color:#a79e8a}
+.cw-toggles{display:flex;flex-wrap:wrap;gap:8px}
+.cw-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12px;color:#d6ccb6}
+.cw-keys div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+.cw-keys kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;padding:1px 6px;background:#171a24;border:1px solid #4a4031;color:#ffe2a0;white-space:nowrap}
+.cw-foot{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;color:#8e8675}
+.cw-foot a{color:#c9a66b;text-decoration:none}
+.cw-foot a:hover{text-decoration:underline}
+@media (max-width:520px){
+  .cw-biomes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cw-keys{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="safe"></div>
+<div id="load">烬望台<br><small>正在点亮烽火</small></div>
+
+<div id="cw-modal" role="dialog" aria-modal="true" aria-label="烬望台菜单与帮助">
+  <div class="cw-card">
+    <div class="cw-head">
+      <div class="cw-title">烬望台<span>Cinderwatch</span></div>
+      <div class="cw-actions">
+        <a class="cw-btn primary" href="/">返回首页</a>
+        <button class="cw-btn" type="button" id="cw-close">关闭 (Esc)</button>
+      </div>
+    </div>
+
+    <div class="cw-sec">
+      <h3>五大地貌直达（切换将重新开局）</h3>
+      <div class="cw-biomes">
+        <button class="cw-btn" type="button" data-biome="ashen"><b>灰烬隘口</b><small>山口 · 骸骨巨人</small></button>
+        <button class="cw-btn" type="button" data-biome="frost"><b>霜降原</b><small>雪原 · 霜巨人</small></button>
+        <button class="cw-btn" type="button" data-biome="fen"><b>泥沼洼地</b><small>沼泽 · 蛛巢女王</small></button>
+        <button class="cw-btn" type="button" data-biome="ember"><b>烬痕裂谷</b><small>熔岩 · 熔岩巨像</small></button>
+        <button class="cw-btn" type="button" data-biome="dunes"><b>暮色台地</b><small>沙漠 · 深埋之王</small></button>
+        <button class="cw-btn primary" type="button" data-biome=""><b>随机新局</b><small>随机地貌与地形</small></button>
+      </div>
+    </div>
+
+    <div class="cw-sec">
+      <h3>画面与显示</h3>
+      <div class="cw-toggles">
+        <button class="cw-btn" type="button" id="cw-toggle-dof">移轴景深：开启</button>
+        <button class="cw-btn" type="button" id="cw-toggle-fps">性能帧率：关闭</button>
+      </div>
+    </div>
+
+    <div class="cw-sec">
+      <h3>操作指南（支持鼠标 / 触屏 / 手柄）</h3>
+      <div class="cw-keys">
+        <div><span>建造 / 升级 / 出售</span><kbd>点击空地或塔楼</kbd></div>
+        <div><span>快速选塔</span><kbd>1 - 4</kbd></div>
+        <div><span>升级悬停/选中塔楼</span><kbd>U</kbd></div>
+        <div><span>出售（连按两次确认）</span><kbd>X</kbd></div>
+        <div><span>提前召唤下一波</span><kbd>Space</kbd></div>
+        <div><span>AI 代打 / 手动接管</span><kbd>C</kbd></div>
+        <div><span>暂停 / 速度 (1x-3x)</span><kbd>P</kbd> / <kbd>Tab</kbd></div>
+        <div><span>静音 / 跟随战局</span><kbd>M</kbd> / <kbd>F</kbd></div>
+        <div><span>平移视野</span><kbd>拖动 / WASD</kbd></div>
+        <div><span>缩放视角</span><kbd>滚轮 / + - / 双击</kbd></div>
+      </div>
+    </div>
+
+    <div class="cw-foot">
+      <span>AI 指挥官开局自动游玩，任意操作即可随时接管。</span>
+      <span>原作 <a href="https://github.com/kevintngo/cinderwatch" target="_blank" rel="noopener">kevintngo/cinderwatch</a> · MIT</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('cw-modal');
+  var btnClose = document.getElementById('cw-close');
+  var btnDof = document.getElementById('cw-toggle-dof');
+  var btnFps = document.getElementById('cw-toggle-fps');
+
+  function parseHash() {
+    var out = {};
+    var s = location.hash.replace(/^#/, '');
+    if (!s) return out;
+    s.split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+      else if (kv) out[kv] = '1';
+    });
+    return out;
+  }
+
+  function applyHash(params) {
+    var parts = [];
+    Object.keys(params).forEach(function (k) {
+      if (params[k] !== '' && params[k] !== undefined && params[k] !== null) {
+        parts.push(k + '=' + encodeURIComponent(params[k]));
+      }
+    });
+    location.hash = parts.join('&');
+    location.reload();
+  }
+
+  function syncState() {
+    var h = parseHash();
+    var curBio = (window.__cw && window.__cw.G && window.__cw.G.B && window.__cw.G.B.bio && window.__cw.G.B.bio.key) || h.biome || '';
+    document.querySelectorAll('[data-biome]').forEach(function (btn) {
+      var b = btn.getAttribute('data-biome');
+      btn.classList.toggle('active', !!b && b === curBio);
+    });
+    var dofOff = !!h.nodof;
+    btnDof.textContent = '移轴景深：' + (dofOff ? '关闭' : '开启');
+    btnDof.classList.toggle('active', !dofOff);
+    var fpsOn = !!h.fps;
+    btnFps.textContent = '性能帧率：' + (fpsOn ? '开启' : '关闭');
+    btnFps.classList.toggle('active', fpsOn);
+  }
+
+  window.__cwModalOpen = false;
+  window.__cwToggleModal = function (force) {
+    var next = typeof force === 'boolean' ? force : !window.__cwModalOpen;
+    window.__cwModalOpen = next;
+    modal.classList.toggle('open', next);
+    if (next) syncState();
+  };
+
+  btnClose.addEventListener('click', function () { window.__cwToggleModal(false); });
+  modal.addEventListener('click', function (e) { if (e.target === modal) window.__cwToggleModal(false); });
+
+  document.querySelectorAll('[data-biome]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var h = parseHash();
+      delete h.seed;
+      delete h.level;
+      delete h.k;
+      var b = btn.getAttribute('data-biome');
+      if (b) h.biome = b; else delete h.biome;
+      applyHash(h);
+    });
+  });
+
+  btnDof.addEventListener('click', function () {
+    var h = parseHash();
+    if (h.nodof) delete h.nodof; else h.nodof = '1';
+    applyHash(h);
+  });
+
+  btnFps.addEventListener('click', function () {
+    var h = parseHash();
+    if (h.fps) delete h.fps; else h.fps = '1';
+    applyHash(h);
+  });
+})();
+</script>
+<script src="/static/cinderwatch/js/three.min.js"></script>
+<script src="/static/cinderwatch/js/cinderwatch.js"></script>
+</body>
+</html>

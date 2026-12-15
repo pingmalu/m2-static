@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b1016">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <title>霜线零区 · Frostline Zero</title>
+  <script>
+    (function () {
+      var rmb = false;
+      function kill(e) {
+        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+        e.preventDefault();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        else if (e.stopPropagation) e.stopPropagation();
+        return false;
+      }
+      window.addEventListener('contextmenu', kill, { capture: true, passive: false });
+      window.addEventListener('dragstart', kill, { capture: true, passive: false });
+      window.addEventListener('selectstart', kill, { capture: true, passive: false });
+      window.addEventListener('auxclick', function (e) { if (e.button === 2) return kill(e); }, { capture: true, passive: false });
+      window.addEventListener('mousedown', function (e) {
+        if (e.button === 2 || (e.buttons & 2)) { rmb = true; return kill(e); }
+      }, { capture: true, passive: false });
+      window.addEventListener('mousemove', function (e) {
+        if (rmb || (e.buttons & 2)) { if (!(e.buttons & 2)) rmb = false; return kill(e); }
+      }, { capture: true, passive: false });
+      window.addEventListener('mouseup', function (e) {
+        if (e.button === 2 || rmb) { rmb = false; return kill(e); }
+      }, { capture: true, passive: false });
+      window.addEventListener('blur', function () { rmb = false; });
+    })();
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #0b1016;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #stage {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b1016;
+    }
+    #canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+      outline: none;
+      cursor: default !important;
+    }
+    html.hide-cursor,
+    html.hide-cursor body,
+    html.hide-cursor #stage,
+    html.hide-cursor #canvas,
+    #canvas.hide-cursor {
+      cursor: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=") 0 0, none !important;
+    }
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0b1016;
+      color: #e5eef5;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loader-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+    #loader-bar {
+      width: 70vw;
+      max-width: 280px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    #loader-fill {
+      width: 4%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #56c7ff, #7fe8c6);
+      transition: width 0.15s ease;
+    }
+    #loader-status {
+      font-size: 13px;
+      color: rgba(229, 238, 245, 0.72);
+    }
+    #error {
+      display: none;
+      position: fixed;
+      inset: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(22, 12, 16, 0.92);
+      border: 1px solid rgba(255, 110, 110, 0.45);
+      color: #ffb0b0;
+      font: 13px/1.5 ui-monospace, Consolas, monospace;
+      white-space: pre-wrap;
+      overflow: auto;
+      z-index: 30;
+    }
+
+    /* 顶部居中微胶囊（按当前游戏界面自动避让 HUD，零遮挡） */
+    #whiteout-bar {
+      position: fixed;
+      top: max(6px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0.80;
+      transition: opacity 0.18s ease, top 0.18s ease, left 0.18s ease, bottom 0.18s ease;
+    }
+    body[data-scene="deploy"] #whiteout-bar,
+    body[data-scene="bunker"] #whiteout-bar {
+      top: auto;
+      bottom: max(5px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    body[data-scene="combat"] #whiteout-bar,
+    body[data-scene="loot"] #whiteout-bar,
+    body[data-scene="bag"] #whiteout-bar,
+    body[data-scene="map"] #whiteout-bar,
+    body[data-scene="settings"] #whiteout-bar {
+      top: max(6px, env(safe-area-inset-top));
+      left: 27%;
+      transform: translateX(-50%);
+    }
+    @media (max-width: 680px) {
+      body[data-scene="combat"] #whiteout-bar,
+      body[data-scene="loot"] #whiteout-bar,
+      body[data-scene="bag"] #whiteout-bar,
+      body[data-scene="map"] #whiteout-bar,
+      body[data-scene="settings"] #whiteout-bar {
+        left: 50%;
+      }
+    }
+    #whiteout-bar:hover { opacity: 1; }
+    body:is([data-scene="deploy"], [data-scene="bunker"]) #gamepad-cursor.block-focus + #whiteout-bar:not(:hover):not(:focus-within) {
+      opacity: 0;
+    }
+    body.is-mobile #whiteout-bar {
+      opacity: 0.68;
+      gap: 4px;
+    }
+    .wb-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(11, 18, 24, 0.78);
+      border: 1px solid rgba(154, 188, 182, 0.24);
+      color: #d6e4df;
+      font-size: 11px;
+      line-height: 22px;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .wb-pill:hover {
+      border-color: rgba(232, 188, 118, 0.72);
+      color: #f6ead4;
+    }
+    #mobile-fs-btn { display: none; }
+    body.is-mobile #mobile-fs-btn { display: inline-flex; }
+    body.is-fullscreen #mobile-fs-btn { display: none; }
+
+    .wb-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .wb-sdot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(120, 140, 148, 0.35);
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .wb-sdot.on[data-slot="1"] { background: #E8BC76; }
+    .wb-sdot.on[data-slot="2"] { background: #66E2B8; }
+    .wb-sdot.on[data-slot="3"] { background: #6EC6FF; }
+    .wb-sdot.on[data-slot="4"] { background: #FF8C74; }
+    .wb-sdot.pad { box-shadow: 0 0 5px currentColor; }
+    #gp-status.connected { border-color: rgba(125, 211, 176, 0.45); }
+    #gp-status.active {
+      border-color: rgba(232, 188, 118, 0.72);
+      color: #f6ead4;
+    }
+
+    #gp-toast {
+      position: fixed;
+      top: calc(max(6px, env(safe-area-inset-top)) + 30px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(14, 24, 29, 0.92);
+      border: 1px solid rgba(125, 211, 176, 0.65);
+      color: #e4f8f0;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 28;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    #gp-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #gamepad-cursor {
+      display: none;
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 20px;
+      height: 20px;
+      margin-left: -10px;
+      margin-top: -10px;
+      border-radius: 50%;
+      border: 2px solid #e8bc76;
+      background: rgba(232, 188, 118, 0.22);
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      z-index: 25;
+      transition: transform 0.02s linear;
+    }
+    #gamepad-cursor::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      margin: -2px 0 0 -2px;
+      border-radius: 50%;
+      background: #fff6dc;
+    }
+    #gamepad-cursor.down {
+      border-color: #7dd3b0;
+      background: rgba(125, 211, 176, 0.42);
+    }
+
+    /* 2 页签战术窗口：同屏小队 (1–4P) & 手柄键位 */
+    #gp-help-modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(6, 10, 14, 0.76);
+      z-index: 40;
+      backdrop-filter: blur(6px);
+    }
+    #gp-help-modal[hidden] { display: none; }
+    .gp-card {
+      width: min(94vw, 540px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #10191f;
+      border: 1px solid rgba(232, 188, 118, 0.45);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: #e5eef5;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72);
+      font-size: 12.5px;
+      line-height: 1.55;
+      touch-action: pan-y;
+    }
+    .gp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .gp-tabs {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .gp-tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #b8c8c4;
+      border-radius: 6px;
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gp-tab-btn.active {
+      background: rgba(232, 188, 118, 0.18);
+      border-color: #e8bc76;
+      color: #f6ead4;
+    }
+    .gp-close {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #d6e4df;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .gp-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: rgba(125, 211, 176, 0.08);
+      border: 1px solid rgba(125, 211, 176, 0.25);
+      cursor: pointer;
+    }
+    .gp-toggle-row span {
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      color: #d6e4df;
+    }
+    .gp-toggle-row small {
+      color: #8ea5a0;
+      font-size: 11px;
+    }
+    .sq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .sq-grid { grid-template-columns: 1fr; }
+    }
+    .sq-slot {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .sq-slot.joined {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--slot-col, #7dd3b0);
+    }
+    .sq-tag {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: #0b1016;
+      background: var(--slot-col, #8ea5a0);
+    }
+    .sq-info {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .sq-info strong {
+      font-size: 12px;
+      color: #eef5f2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sq-info span {
+      font-size: 10.5px;
+      color: #8ea5a0;
+    }
+    .sq-btn {
+      flex: 0 0 auto;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(20, 32, 38, 0.9);
+      color: #e5eef5;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .gp-focus {
+      outline: 2px solid #e8bc76 !important;
+      outline-offset: 2px;
+    }
+    .gp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+    }
+    .gp-grid div b {
+      color: #7dd3b0;
+      font-weight: 600;
+    }
+    .gp-sec {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: #b8c8c4;
+      font-size: 11.5px;
+    }
+    .gp-tbl {
+      width: 100%;
+      margin-top: 8px;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .gp-tbl th, .gp-tbl td {
+      padding: 5px 8px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      color: #d6e4df;
+    }
+    .gp-tbl th {
+      color: #7dd3b0;
+      font-weight: 600;
+      background: rgba(125, 211, 176, 0.08);
+    }
+    .gp-tbl tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas" tabindex="0" draggable="false"></canvas>
+  </div>
+  <div id="gamepad-cursor" aria-hidden="true"></div>
+  <div id="whiteout-bar">
+    <a class="wb-pill" href="/" title="返回项目首页">← 首页</a>
+    <button id="gp-status" class="wb-pill" type="button" title="同屏小队与手柄设置">
+      <span id="gp-dots" class="wb-dots" aria-hidden="true">
+        <i class="wb-sdot on" data-slot="1"></i>
+        <i class="wb-sdot" data-slot="2"></i>
+        <i class="wb-sdot" data-slot="3"></i>
+        <i class="wb-sdot" data-slot="4"></i>
+      </span>
+      <span id="gp-status-text">小队 1P / 手柄</span>
+    </button>
+    <button id="gp-help-btn" class="wb-pill" type="button" title="查看手柄键位说明">键位</button>
+    <button id="mobile-fs-btn" class="wb-pill" type="button" title="全屏横屏游玩">全屏</button>
+  </div>
+  <div id="gp-toast" role="status" aria-live="polite"></div>
+  <div id="gp-help-modal" hidden>
+    <div class="gp-card">
+      <div class="gp-head">
+        <div class="gp-tabs">
+          <button class="gp-tab-btn active" type="button" data-tab="squad">同屏小队 (1–4P)</button>
+          <button class="gp-tab-btn" type="button" data-tab="keys">手柄键位</button>
+        </div>
+        <button id="gp-help-close" class="gp-close" type="button">关闭</button>
+      </div>
+      <div class="gp-tab-pane" data-pane="squad">
+        <label class="gp-toggle-row">
+          <span>
+            <strong>键鼠 1P + 手柄做 2P</strong>
+            <small>1 个人用键鼠、另 1 个人接 1 个手柄即可双人同屏</small>
+          </span>
+          <input id="kb-p1-toggle" type="checkbox">
+        </label>
+        <div id="squad-slots" class="sq-grid"></div>
+        <div class="gp-sec">
+          <b>随时加入/离开：</b>空闲手柄按 <b>A</b> 或 <b>Start</b> 随时空降加入 P2–P4；长按 <b>View + Start</b> 0.6 秒或拔出手柄即可安全离开（战区中阵亡倒地靠近 2.2m 自动救起）。
+        </div>
+      </div>
+      <div class="gp-tab-pane" data-pane="keys" hidden>
+        <div class="gp-grid">
+          <div><b>左摇杆</b>：移动角色</div>
+          <div><b>右摇杆 / R3 按下</b>：360° 瞄准 / 开火发射</div>
+          <div><b>L3 按下</b>：冲刺疾跑</div>
+          <div><b>LT / RT</b>：开镜瞄准 / 开火发射</div>
+          <div><b>A</b>：交互 / 搜刮 / 撤离</div>
+          <div><b>B</b>：下蹲潜行 / 退出开镜</div>
+          <div><b>X / Y</b>：换弹 / 切换武器</div>
+          <div><b>LB / RB</b>：投掷手雷 / 快速医疗</div>
+          <div><b>十字键 ↑ / ↓</b>：战术地图 / 修甲</div>
+          <div><b>十字键 ← / →</b>：切弹药 / 头灯</div>
+          <div><b>View (Back)</b>：开关背包</div>
+          <div><b>Start</b>：暂停设置</div>
+        </div>
+        <div class="gp-sec">
+          <b>地堡</b>　<b>LB / RB</b> 切换页签，出击页长按 <b>LT</b> 0.6 秒直接出击，提前松开取消。<br>
+          <b>仓库</b>　十字键选格实时预览，<b>A</b> 选取/放置或切换左侧主副枪/防弹衣/背包，<b>X</b> 入安全箱/回仓库，<b>Y</b> 旋转物品，<b>L3</b> 整理，<b>R3</b> 快捷携带修甲/打开批量售/双击确认出售，<b>View</b> 卖杂物，<b>LT / RT</b> 切仓库页。批量出售窗口支持 <b>LB / RB</b> ±1、<b>LT / RT</b> 快调、<b>X</b> 一半、<b>Y</b> 全部。<br>
+          <b>菜单</b>　十字键逐项选择，<b>A</b> 确认，<b>B</b> 返回。拨动左摇杆切回光标，按住 <b>A</b> 拖拽。右摇杆上下滚动，其他页面也可用 <b>LT / RT</b> 滚动。<br>
+          <b>搜刮 / 背包</b>　<b>X / LB</b> 全部拿取，<b>Y</b> 锁入安全箱（独立背包中旋转），<b>RB</b> 整理背包和胸挂，<b>B</b> 关闭：
+          <table class="gp-tbl">
+            <thead>
+              <tr><th>所在区域</th><th>A 键</th><th>R3（按下右摇杆）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>搜刮容器</td><td>拿取</td><td>装备</td></tr>
+              <tr><td>我的携行</td><td>装备可装备物品</td><td>装备</td></tr>
+              <tr><td>独立背包</td><td>选取 / 放置</td><td>装备</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="loader">
+    <div id="loader-title">霜线零区 · FROSTLINE ZERO</div>
+    <div id="loader-bar"><div id="loader-fill"></div></div>
+    <div id="loader-status">正在初始化运行环境…</div>
+  </div>
+  <pre id="error"></pre>
+  <script>window.__WHITEOUT_ASSETS={"manifest":"/static/whiteout/manifest.json?v=20261212f","runtimeJs":"/static/whiteout/ToyRuntime.js","runtimeWasm":"/static/whiteout/ToyRuntime.wasm?v=20261212"};</script>
+  <script src="/static/whiteout/inflate.js"></script>
+  <script src="/static/whiteout/ToyRuntime.js" onerror="window.__toyRuntimeScriptErr=true"></script>
+  <script src="/static/whiteout/whiteout-host.js?v=20261212"></script>
+  <script src="/static/whiteout/whiteout-gamepad.js?v=20261212f"></script>
+  <script src="/static/whiteout/whiteout-platform.js?v=20261212"></script>
+</body>
+</html>

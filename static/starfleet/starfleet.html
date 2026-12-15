@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>霓虹母舰 · Neon Starfleet</title>
+<meta name="description" content="斜视 3D 霓虹星舰自动防卫游戏：左上角金币击杀加速产出、上方武器购物篮即买即派发、100 关星海战役与无限进化母舰。">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+  :root {
+    --bg: #040713;
+    --panel: rgba(8, 13, 28, 0.92);
+    --amber: #ff9d2e;
+    --gold: #ffd166;
+    --cyan: #00e5ff;
+    --purple: #c94bff;
+    --green: #39ff6a;
+    --pink: #ff477e;
+    --text: #eaf3ff;
+    --muted: #8aa2c8;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font); user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  #app {
+    display: flex; flex-direction: column;
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: radial-gradient(circle at 50% 60%, #0a1430 0%, #030610 100%);
+  }
+
+  /* ================================================================
+     顶部霓虹指挥舱（左侧金币加速框 + 右侧横向武器购物篮，致敬参考图一）
+     ================================================================ */
+  #top-hud {
+    flex: 0 0 auto;
+    display: flex; align-items: stretch; gap: 8px;
+    padding: 7px 10px 6px;
+    background: linear-gradient(180deg, rgba(6, 10, 24, 0.98), rgba(5, 9, 20, 0.94));
+    border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+    position: relative; z-index: 10;
+  }
+
+  /* 1. 左上角金币加速框 */
+  #gold-box {
+    flex: 0 0 218px;
+    position: relative;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 7px 11px 8px;
+    border-radius: 10px;
+    background: linear-gradient(155deg, rgba(38, 22, 6, 0.92), rgba(14, 10, 22, 0.96));
+    border: 1.5px solid var(--amber);
+    box-shadow: 0 0 18px rgba(255, 157, 46, 0.26), inset 0 0 18px rgba(255, 157, 46, 0.08);
+    overflow: hidden;
+    transition: box-shadow 0.16s ease;
+  }
+  #gold-box.kill-flash {
+    box-shadow: 0 0 26px rgba(255, 209, 102, 0.65), inset 0 0 22px rgba(255, 209, 102, 0.22);
+  }
+  .gold-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; letter-spacing: 0.06em; color: var(--amber); font-weight: 700;
+  }
+  .gold-pulse {
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+    opacity: 0; transform: translateY(4px);
+  }
+  .gold-pulse.pop { animation: goldPop 0.72s ease-out forwards; }
+  @keyframes goldPop {
+    0% { opacity: 0; transform: translateY(4px) scale(0.9); }
+    25% { opacity: 1; transform: translateY(0) scale(1.08); }
+    100% { opacity: 0; transform: translateY(-6px) scale(1); }
+  }
+  .gold-main {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+    margin: 2px 0;
+  }
+  .gold-amount {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 23px; font-weight: 800;
+    color: var(--gold); text-shadow: 0 0 12px rgba(255, 209, 102, 0.5);
+    font-variant-numeric: tabular-nums;
+  }
+  .gold-coin {
+    width: 17px; height: 17px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle at 35% 35%, #fff5c0, #ffb703 55%, #b86100);
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.85);
+    display: inline-block;
+  }
+  .gold-rate {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    color: var(--green); text-shadow: 0 0 8px rgba(57, 255, 106, 0.45);
+    white-space: nowrap;
+  }
+  .gold-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: #c7d6ee; font-family: var(--mono);
+  }
+  .gold-meta .accel {
+    color: var(--cyan); font-weight: 700;
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+  }
+  .gold-tick-wrap {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: rgba(255, 157, 46, 0.16);
+  }
+  #gold-tick-bar {
+    height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--amber), var(--gold), var(--green));
+    box-shadow: 0 0 10px var(--gold);
+  }
+
+  /* 2. 上方购物篮（兑换即派发到战场 + 独立科技升级按钮） */
+  #shop-bay {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(10, 16, 36, 0.92), rgba(7, 11, 26, 0.96));
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.14), inset 0 0 20px rgba(0, 229, 255, 0.05);
+    position: relative;
+  }
+  #shop-track {
+    display: grid;
+    grid-template-columns: 1.18fr repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    align-items: stretch;
+  }
+  .shop-card {
+    --accent: #00e5ff;
+    display: flex; flex-direction: column;
+    border-radius: 7px;
+    background: rgba(12, 18, 38, 0.88);
+    border: 1px solid rgba(130, 165, 220, 0.24);
+    overflow: hidden;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .shop-card.affordable {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  .shop-card.affordable:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .shop-card.ship-card {
+    background: linear-gradient(160deg, rgba(44, 24, 8, 0.92), rgba(16, 13, 30, 0.95));
+  }
+
+  .card-main {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 4px 5px 4px;
+    background: transparent; border: 0; text-align: center;
+  }
+  .card-main:disabled { opacity: 0.46; cursor: not-allowed; }
+  .card-top {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 3px;
+    font-family: var(--mono); font-size: 9.5px; line-height: 1;
+  }
+  .card-badge {
+    color: var(--accent); font-weight: 800;
+    padding: 1px 4px; border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .card-sub { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-icon {
+    width: 24px; height: 24px; margin: 2px 0;
+    color: var(--accent); filter: drop-shadow(0 0 6px var(--accent));
+  }
+  .card-icon.ship-icon { width: 30px; height: 24px; }
+  .card-name {
+    font-size: 11px; font-weight: 700; color: #f2f7ff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .card-cost {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--gold);
+  }
+  .coin-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 6px var(--gold);
+  }
+
+  .card-upg, .card-foot {
+    height: 20px; width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6px;
+    font-family: var(--mono); font-size: 9.5px; font-weight: 700;
+    border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(6, 10, 22, 0.9); color: var(--muted);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .card-upg.can-upg {
+    background: color-mix(in srgb, var(--accent) 20%, rgba(8, 12, 26, 0.92));
+    color: #ffffff;
+  }
+  .card-upg.can-upg:hover {
+    background: color-mix(in srgb, var(--accent) 38%, rgba(8, 12, 26, 0.92));
+  }
+  .card-upg:disabled { opacity: 0.45; cursor: not-allowed; }
+  .card-upg b { color: var(--gold); }
+  .ship-foot {
+    justify-content: center; color: #ffcb80; font-size: 9.5px;
+    background: rgba(34, 18, 4, 0.85);
+  }
+
+  /* 导能管闪光条：表现购物篮兑换派发至战场的能量输送 */
+  #conduit-pulse {
+    position: absolute; left: 16px; right: 16px; bottom: -2px; height: 3px;
+    border-radius: 2px; opacity: 0; pointer-events: none;
+  }
+  #conduit-pulse.flash { animation: conduitFlash 0.5s ease-out; }
+  @keyframes conduitFlash {
+    0% { opacity: 1; transform: scaleX(0.35); }
+    50% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+
+  /* ================================================================
+     次级战况栏（左：母舰血盾条 | 中：100 关星域进度 | 右：便捷控制）
+     ================================================================ */
+  #sub-bar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 5px 12px;
+    background: rgba(5, 9, 22, 0.86);
+    border-bottom: 1px solid rgba(110, 160, 255, 0.16);
+    font-size: 11.5px; z-index: 9;
+  }
+  .ship-status {
+    display: flex; align-items: center; gap: 8px; min-width: 280px;
+  }
+  .tier-badge {
+    padding: 2px 8px; border-radius: 5px;
+    border: 1px solid var(--amber); color: var(--gold);
+    background: rgba(255, 157, 46, 0.14);
+    font-weight: 700; font-size: 11px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(255, 157, 46, 0.45);
+  }
+  .hp-stack {
+    display: flex; flex-direction: column; gap: 2px; width: 170px;
+  }
+  .bar-track {
+    height: 7px; border-radius: 4px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 157, 46, 0.35);
+  }
+  .bar-track.shield { height: 4px; border-color: rgba(0, 229, 255, 0.35); }
+  #ship-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ff6b2b, #ffb703);
+    box-shadow: 0 0 8px #ff8822;
+    transition: width 0.12s linear;
+  }
+  #ship-shield-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #009dff, #00f5ff);
+    box-shadow: 0 0 8px #00e5ff;
+    transition: width 0.12s linear;
+  }
+  #ship-hp-text {
+    font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap;
+  }
+
+  /* 中央关卡进度区 */
+  .stage-box {
+    flex: 1 1 auto; max-width: 500px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .stage-arrow {
+    width: 22px; height: 22px; border-radius: 5px;
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    background: rgba(12, 22, 46, 0.85); color: var(--cyan);
+    font-weight: 800; line-height: 1;
+  }
+  .stage-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
+  .stage-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .stage-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-family: var(--mono); font-size: 11px; white-space: nowrap;
+  }
+  #stage-num { color: #ffffff; font-weight: 800; letter-spacing: 0.04em; }
+  #stage-sector { color: var(--cyan); font-family: var(--font); font-weight: 600; }
+  #stage-boss-tag {
+    display: none; padding: 0 5px; border-radius: 3px;
+    background: rgba(255, 71, 126, 0.25); border: 1px solid var(--pink);
+    color: #ff8fb1; font-size: 10px; font-weight: 700;
+  }
+  #stage-boss-tag.show { display: inline-block; }
+  .stage-bar {
+    height: 7px; border-radius: 4px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(201, 75, 255, 0.45);
+  }
+  #stage-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--purple), var(--pink), var(--cyan));
+    box-shadow: 0 0 10px var(--purple);
+    transition: width 0.15s ease;
+  }
+  #stage-prog-text { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  /* 右侧功能按钮 */
+  .ctrl-group {
+    display: flex; align-items: center; gap: 5px;
+  }
+  .ctrl-btn {
+    padding: 3px 8px; border-radius: 5px;
+    border: 1px solid rgba(130, 170, 230, 0.28);
+    background: rgba(14, 22, 46, 0.86); color: #cde0ff;
+    font-size: 11px; text-decoration: none; white-space: nowrap;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+  .ctrl-btn:hover { border-color: var(--cyan); color: #ffffff; }
+  .ctrl-btn.active {
+    border-color: var(--green); color: var(--green);
+    background: rgba(57, 255, 106, 0.12);
+  }
+
+  /* ================================================================
+     屏幕中央最大区域：斜视 3D 霓虹战场
+     ================================================================ */
+  #arena-wrap {
+    flex: 1 1 auto;
+    position: relative; width: 100%; min-height: 0; overflow: hidden;
+  }
+  #gl-canvas, #fx-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #fx-canvas { pointer-events: none; display: none; }
+
+  #arena-banner {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    padding: 6px 18px; border-radius: 999px;
+    background: rgba(6, 11, 26, 0.88);
+    border: 1.5px solid var(--cyan); color: var(--cyan);
+    font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.28);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap; z-index: 6;
+  }
+  #arena-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #arena-tip {
+    position: absolute; right: 12px; bottom: 10px;
+    padding: 4px 10px; border-radius: 6px;
+    background: rgba(6, 10, 24, 0.65);
+    border: 1px solid rgba(130, 170, 230, 0.18);
+    color: rgba(185, 208, 242, 0.72); font-size: 11px;
+    pointer-events: none; z-index: 4;
+  }
+
+  /* 第 100 关通关庆祝弹窗 */
+  #victory-modal {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3, 6, 16, 0.78); backdrop-filter: blur(6px);
+  }
+  #victory-modal.open { display: flex; }
+  .victory-card {
+    width: min(92vw, 440px); padding: 26px 24px; text-align: center;
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(24, 16, 46, 0.96), rgba(8, 12, 28, 0.98));
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 48px rgba(255, 209, 102, 0.35);
+  }
+  .victory-card h2 {
+    font-size: 22px; color: var(--gold); margin-bottom: 10px;
+    text-shadow: 0 0 16px rgba(255, 209, 102, 0.6);
+  }
+  .victory-card p { font-size: 13.5px; color: #d6e4ff; line-height: 1.65; margin-bottom: 18px; }
+  .victory-cta {
+    padding: 10px 22px; border-radius: 8px;
+    border: 1.5px solid var(--gold);
+    background: linear-gradient(90deg, #ff9d2e, #ffd166);
+    color: #160c02; font-weight: 800; font-size: 14px;
+  }
+
+  /* 母舰被击沉的战败弹窗 */
+  #defeat-modal {
+    position: absolute; inset: 0; z-index: 8;
+    display: none; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 50%, rgba(60, 4, 20, 0.55), rgba(3, 6, 16, 0.86));
+    backdrop-filter: blur(3px);
+  }
+  #defeat-modal.open { display: flex; }
+  .defeat-card {
+    width: min(90vw, 400px); padding: 22px 22px 20px; text-align: center;
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(40, 8, 22, 0.96), rgba(8, 10, 22, 0.98));
+    border: 2px solid var(--pink);
+    box-shadow: 0 0 46px rgba(255, 71, 126, 0.42);
+  }
+  .defeat-card h2 {
+    font-size: 20px; color: #ff6f97; margin-bottom: 8px;
+    text-shadow: 0 0 16px rgba(255, 71, 126, 0.65);
+  }
+  .defeat-card p {
+    font-size: 12.5px; color: #d6e4ff; line-height: 1.6; margin-bottom: 16px;
+  }
+  .defeat-card p b { color: var(--gold); }
+  .defeat-cta {
+    width: 100%; padding: 10px 18px; border-radius: 8px;
+    border: 1.5px solid #ff477e;
+    background: linear-gradient(90deg, #ff477e, #ff9d2e);
+    color: #180408; font-weight: 800; font-size: 14px;
+  }
+  .defeat-cta:hover { filter: brightness(1.08); }
+  .defeat-hint { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+
+  /* 窄屏自适应：购物篮横向滚动，保证所有功能清晰易点 */
+  @media (max-width: 1120px) {
+    #gold-box { flex: 0 0 185px; }
+    #shop-bay { overflow-x: auto; }
+    #shop-track { min-width: 780px; }
+    #sub-bar { flex-wrap: wrap; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 顶部主 HUD：左上角金币加速框 + 上方武器购物篮 -->
+  <header id="top-hud">
+    <section id="gold-box" aria-label="金币产出与击杀加速">
+      <div class="gold-head">
+        <span>⚡ 金币反应堆</span>
+        <span class="gold-pulse" id="gold-pulse">+0</span>
+      </div>
+      <div class="gold-main">
+        <div class="gold-amount"><span class="gold-coin"></span><span id="gold-val">80</span></div>
+        <div class="gold-rate" id="gold-rate">+8.8/s</div>
+      </div>
+      <div class="gold-meta">
+        <span>击杀 <b id="kill-count">0</b></span>
+        <span class="accel">加速 <b id="kill-accel">×1.00</b></span>
+      </div>
+      <div class="gold-tick-wrap"><div id="gold-tick-bar"></div></div>
+    </section>
+
+    <section id="shop-bay" aria-label="武器与母舰购物篮">
+      <div id="shop-track"></div>
+      <div id="conduit-pulse"></div>
+    </section>
+  </header>
+
+  <!-- 次级战况条：母舰状态 + 100 关星域进度 + 快捷工具 -->
+  <div id="sub-bar">
+    <div class="ship-status">
+      <span class="tier-badge" id="ship-tier-badge">LV 1 · 侦察护卫舰</span>
+      <div class="hp-stack">
+        <div class="bar-track"><div id="ship-hp-fill"></div></div>
+        <div class="bar-track shield"><div id="ship-shield-fill"></div></div>
+      </div>
+      <span id="ship-hp-text">600 / 600</span>
+    </div>
+
+    <div class="stage-box">
+      <button type="button" class="stage-arrow" id="btn-prev-stage" title="返回上一关刷金币">‹</button>
+      <div class="stage-mid">
+        <div class="stage-head">
+          <span><b id="stage-num">STAGE 1 / 100</b> · <span id="stage-sector">霓虹星域前哨</span></span>
+          <span id="stage-boss-tag">星域 BOSS</span>
+          <span id="stage-prog-text">0 / 10</span>
+        </div>
+        <div class="stage-bar"><div id="stage-bar-fill"></div></div>
+      </div>
+      <button type="button" class="stage-arrow" id="btn-next-stage" title="前往已解锁的下一关">›</button>
+    </div>
+
+    <div class="ctrl-group">
+      <button type="button" class="ctrl-btn" id="btn-speed">1x 加速</button>
+      <button type="button" class="ctrl-btn active" id="btn-auto-next">自动进关: 开</button>
+      <button type="button" class="ctrl-btn active" id="btn-mute">音效</button>
+      <button type="button" class="ctrl-btn" id="btn-reset-save">重开</button>
+      <a class="ctrl-btn" href="/">首页</a>
+    </div>
+  </div>
+
+  <!-- 中央最大区域：平面霓虹宇宙自动战场 -->
+  <main id="arena-wrap">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="fx-canvas"></canvas>
+    <div id="arena-banner"></div>
+    <div id="arena-tip">全程自动锁敌开火 · 敌舰需飞到母舰身边才会攻击 · 敌方母舰的能量弹可被我方火力拦截</div>
+
+    <!-- 母舰血量归零：战败重整面板 -->
+    <div id="defeat-modal" role="dialog" aria-modal="true">
+      <div class="defeat-card">
+        <h2>✖ 母舰被击沉</h2>
+        <p>敌方舰群已突入母舰装甲，<b id="defeat-stage">第 1 关</b> 失守。<br>升级母舰或武器后重整出击，可以撑得更久。</p>
+        <button type="button" class="defeat-cta" id="btn-revive">重整出击（满血重打本关）</button>
+        <div class="defeat-hint">也可以先用金币升级母舰 / 武器，再点击重整</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 第 100 关通关祝贺弹窗 -->
+<div id="victory-modal" role="dialog" aria-modal="true">
+  <div class="victory-card">
+    <h2>★ 征服百关星海！★</h2>
+    <p>你的霓虹母舰舰队已击破第 100 关「欧米茄终极核心」！<br>现在可以继续进入 <b>无尽星海（101+ 关）</b>，持续无限进化母舰与武器阵列。</p>
+    <button type="button" class="victory-cta" id="btn-victory-endless">进军无尽星海 (Stage 101+) ↗</button>
+  </div>
+</div>
+
+<script src="/static/starfleet/js/data.js"></script>
+<script src="/static/starfleet/js/audio.js"></script>
+<script src="/static/starfleet/js/neon_draw.js"></script>
+<script src="/static/starfleet/js/engine.js"></script>
+<script src="/static/starfleet/js/hud.js"></script>
+<script>
+  window.addEventListener("DOMContentLoaded", function () {
+    window.StarfleetHUD.init();
+  });
+</script>
+</body>
+</html>

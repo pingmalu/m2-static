@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <script>!function(){var p;try{p=localStorage.getItem('lab-theme')}catch(e){}if(p!=='light'&&p!=='dark')p='system';var d=p==='dark'||(p==='system'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.setAttribute('data-theme-pref',p);r.style.colorScheme=d?'dark':'light'}();</script>
+    <script src="/static/theme/js/theme.js?v=20261208c" defer></script>
+    <link rel="shortcut icon" href="/static/benchmark/img/favicon.ico">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+    <title>大模型性能天梯表_MaLu.me</title>
+    <meta name="title" content="大模型性能天梯表" />
+    <meta name="keywords" content="LLM,大模型,大模型性能天梯表,AI模型排行榜,GPT,Claude,Gemini,DeepSeek" />
+    <meta name="description" content="大模型性能天梯表（纯性能、不考虑价格）：以 Artificial Analysis Intelligence Index 为尺度，结合 Arena Agent 与其余评测榜锚点校准交叉验证，每日自动更新。" />
+    <meta name="author" content="MaLu" />
+    <link href="/static/benchmark/css/menu.css?v=20261207f" rel="stylesheet">
+    <link href="/static/benchmark/css/component.css?v=20261207s" rel="stylesheet">
+    <link href="/static/benchmark/css/style.css?v=20261208i" rel="stylesheet">
+    <link href="/static/llm/css/llm.css?v=20261209c" rel="stylesheet">
+    <link href="/static/benchmark/css/theme.css?v=20261208c" rel="stylesheet">
+</head>
+<body>
+<div id="spinner"><div class="spinner-icon"></div></div>
+<div id="menu2">
+    <div class="more" data-hint="菜单">
+        <svg focusable="false" viewBox="0 0 24 24">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"></path>
+        </svg>
+    </div>
+    <div class="logo"></div>
+    <ul class="menulist">
+        <li><a class="tb" href="//malu.me/" title="首页">网站首页</a></li>
+        <li><a class="tb" href="http://git.malu.me/" title="萌马笔记">萌马笔记</a></li>
+        <li><a class="tb" href="http://cdn.malu.me/music/" title="聆听在线音乐">音乐时空</a></li>
+        <li><a class="tb" href="http://photo.malu.me/" title="一个图片分享小站">图片相册</a></li>
+        <li><a class="tb" href="http://cdn.malu.me/weibo/" title="最新微博">最新微博</a></li>
+        <li class="lihover"><a class="tb" href="http://ip.malu.me/" title="在线工具">网络工具</a><i></i>
+            <ul>
+                <li><a href="http://ip.malu.me/" title="IP地址归属地查询">IP查询</a></li>
+                <li><a href="http://ip.malu.me/mac/" title="物理MAC地址查询">MAC查询</a></li>
+                <li><a href="http://ip.malu.me/dns/" title="在线DNS查询（无DNS劫持干扰）">DNS查询</a></li>
+                <li><a href="http://ip.malu.me/ping/" title="在线PING工具（在线发送ICMP包的工具）">在线PING</a></li>
+                <li><a href="http://ip.malu.me/wol/" title="网络唤醒数据包发送工具">网络唤醒</a></li>
+                <li><a href="http://ip.malu.me/bt/" title="BT种子转磁力链">种子转换</a></li>
+                <li><a href="http://cdn.malu.me/qrcode/" title="二维码生成工具">二维码生成</a></li>
+                <li><a href="http://cdn.malu.me/qrdecode/" title="二维码识别工具">二维码解析</a></li>
+            </ul>
+        </li>
+        <li class="lihover"><a class="tb" href="/cpu" title="性能图表">性能图表</a><i></i>
+            <ul>
+                <li><a href="/cpu" title="CPU性能天梯表">CPU性能表</a></li>
+                <li><a href="/gpu" title="GPU性能天梯表">GPU性能表</a></li>
+                <li><a href="/hard" title="硬盘性能天梯表">硬盘性能表</a></li>
+                <li><a href="/llm" title="大模型性能天梯表">大模型性能表</a></li>
+            </ul>
+        </li>
+    </ul>
+    <div id="kong"><a href="//malu.me/links/" data-hint="在线工具">
+            <div class="mon">
+                <svg width="22px" height="22px" viewBox="0 0 22 22">
+                    <g id="Welcome" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                        <g id="malu-1440" transform="translate(-1194.000000, -29.000000)">
+                            <g id="more_icon-copy" transform="translate(1193.000000, 28.000000)">
+                                <rect id="Rectangle" fill-opacity="0" fill="#19BF4F" x="0" y="0" width="24"
+                                      height="24"></rect>
+                                <g id="more" transform="translate(1.000000, 1.000000)" fill="#C0C4CC">
+                                    <rect id="Rectangle-2" x="0" y="0" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-3" x="8" y="0" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-4" x="16" y="0" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy" x="0" y="8" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-6" x="8" y="8" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-5" x="16" y="8" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-2" x="0" y="16" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-8" x="8" y="16" width="6" height="6" rx="6"></rect>
+                                    <rect id="Rectangle-2-Copy-7" x="16" y="16" width="6" height="6" rx="6"></rect>
+                                </g>
+                            </g>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </a>
+        <div class="dian"></div>
+    </div>
+    <div id="theme-slot" data-lab-theme-slot="dark"></div>
+    <div ng-app="searchModule" ng-controller="searchCtrl" id="search_body">
+        <div id="malu_search" style=""><label id="m_search" for="inpt_search"> <input id="inpt_search"
+                                                                                      type="search" autocomplete="off"
+                                                                                      ng-keydown="keydown($event)"
+                                                                                      ng-change="change()"
+                                                                                      ng-model="greeting"
+                                                                                      placeholder="输入搜索内容..."/> </label>
+        </div>
+        <div id="search_result" style="display:none;">
+            <div id="search_close"></div>
+            <div id="search_nei">
+                <div id="search_null" style="display:none">
+                    <h3>无结果</h3>
+                </div>
+                <div class="search_head" ng-show="names.length">
+                    <span class="s_rank">排名</span><span class="s_name">大模型</span><span class="s_kind">厂商</span><span class="s_mark">得分</span>
+                </div>
+                <div ng-repeat="x in names track by $index" class="search_row" ng-click="addToCompare(x, $event)" title="{{ x.summary }}">
+                    <span class="s_rank">{{ x.rank }}</span><span class="s_name"><i class="vl" llm-vendor-icon="{{ x.vendor }}" aria-hidden="true"></i><span class="s_title">{{ x.title }}</span></span><span class="s_kind" title="{{ x.vendor }}">{{ x.vendor }}</span><span class="s_mark"><span class="s_track"><span class="s_fill" ng-style="{width: (x.width || 0) + '%'}"></span></span><span class="s_num">{{ x.mark | number:2 }}</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div><div id="center"></div>
+<div id="chose_list"><table border="0">
+<tbody>
+<tr id="chose_head">
+<th>排名</th>
+<th>大模型</th>
+<th style="text-align:left;">得分</th>
+</tr>
+</tbody></table></div><!--chose_list end-->
+<div id="malukepfoot">Copyright © 2010-<span id="malukepyear">2026</span> <a href="https://beian.miit.gov.cn/" target="_blank">苏ICP备15011663号</a> | <a href="http://cdn.malu.me/map/">访问分布</a> | <a href="http://cdn.malu.me/mon/">监控</a> | <a href="http://cdn.malu.me/searchmap/">爬虫</a> | <a href="https://malu.me/vue/">实验室</a> | <a href="javascript:void(0)" onclick="maluXHTML();">XHTML</a> <a href="javascript:void(0)" onclick="maluCSS3();">CSS3</a> | <a href="mailto:malu@malu.me">malu@malu.me</a></div><script>(function(){var el=document.getElementById('malukepyear');if(el){el.textContent=new Date().getFullYear();}})();</script><script src="/static/benchmark/js/menu.js?v=20261207c"></script>
+<script src="/static/benchmark/js/closemalu.js?v=20261207p"></script>
+<script src="/static/benchmark/js/updownmalu.js?v=20261208a"></script>
+<script src="/static/benchmark/js/jquery.ba-throttle-debounce.min.js?v=20261203"></script>
+<script src="/static/benchmark/js/jquery.stickyheader.js?v=20261207s"></script>
+<script src="/static/benchmark/js/compare-pin.js?v=20261208e"></script>
+<script src="/static/llm/js/vendor-logos.js?v=20261210a"></script>
+<script>var callurl = '/api/llm';</script>
+    <script src="/static/benchmark/js/fuzzy-search.js?v=20261207a"></script>
+    <script src="/static/llm/js/render-llm.js?v=20261210a"></script>
+<script src="/static/benchmark/js/search-panel.js?v=20261207b"></script>
+<script src="/static/llm/js/llm-page.js?v=20261209c"></script>
+</body>
+</html>

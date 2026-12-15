@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>机器人大战 · Robot Wars 3D 对战仿真</title>
+<!-- 让相对路径在 /robot_wars 与静态文件直开时都指向 /static/robot_wars/ -->
+<base href="/static/robot_wars/">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07070c; font-family: "Segoe UI", "Microsoft YaHei", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #gl { z-index: 0; }
+  #c { z-index: 1; outline: none; }
+  #loading { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #ffd23f; background: #07070c; font-size: 15px; letter-spacing: 2px; transition: opacity .6s; }
+  #loading .logo { font-size: 42px; font-weight: 900; color: #ff3b2f; text-shadow: 0 0 24px rgba(255, 59, 47, .6); letter-spacing: 6px; }
+  .spinner { width: 34px; height: 34px; border: 3px solid rgba(255, 210, 63, .25); border-top-color: #ffd23f; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loadErr { font-size: 13px; color: #ffb3b3; display: none; }
+</style>
+<link rel="modulepreload" href="js/engine-r160.js">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="c" tabindex="0"></canvas>
+<div id="loading">
+  <div class="logo">BATTLEBOTS · ROBOT WARS</div>
+  <div class="spinner"></div>
+  <div>正在初始化 PBR 金属材质与物理竞技场…</div>
+  <div id="loadErr">3D 引擎尚未就绪，请检查 WebGL 硬件加速</div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/robots.js"></script>
+<script src="js/variants.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+<script src="js/hud.js"></script>
+<script type="module" src="js/render.js"></script>
+<script>
+  // 3D 引擎加载失败时给出提示
+  setTimeout(function () { if (!window.__rw) document.getElementById("loadErr").style.display = "block"; }, 9000);
+</script>
+</body>
+</html>
