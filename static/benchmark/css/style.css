@@ -42,6 +42,10 @@ html.bm-compare-on{--bm-panel-w:var(--bm-chose-w, var(--bm-hist-w, 212px));}
   align-items:stretch;-webkit-transition:top .1s linear;transition:top .1s linear;}
 html.bm-nav-hidden #left .bm-head-sticky{top:0;}
 #left .bm-head-sticky>div{height:28px;max-height:28px;padding:0 10px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:28px;}
+/* 表头右侧「总数 / 更新日期」：与 /llm 的 #info 同一套排版，日期与总数之间留间距。
+   窄屏放不下时由 render-benchmark.js 的 fitHead() 依次隐藏 .info-date、.info-total。 */
+#info .info-date{margin-left:14px;}
+#info{white-space:nowrap;}
 #left .bm-c-rank{flex:0 0 62px;width:62px;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
 #left .bm-c-name{flex:0 0 34%;width:34%;text-align:right;}
 #left .bm-c-mark{flex:1 1 0;min-width:0;text-align:right;}
@@ -110,6 +114,28 @@ html.bm-nav-hidden .bm-sticky-clip{top:0 !important;}
    必须写在基础规则之后，否则同特异度下会被上面的宽度盖掉。 */
 @media only screen and (max-width: 902px) {
   #right{float:none;width:auto;margin-left:0;border-left:0;}
+}
+/* 窄屏（手机）适配，与 /llm 同一套做法（llm.css 的 902px 断点）：
+   1) 排名列收窄（5 位排名在 12px tabular 数字下约 34px + 左右各 6px padding，
+      48px 放得下又比桌面 62px 省出 14px）；名称列放宽到 58%（原来 34% 时
+      长型号在手机上只剩十来个字），得分列吃剩余宽度；
+   2) 行/表头单元格左右 padding 由 10px 缩到 6px；
+   3) 标题条左右边距收窄；更新历史超长行只在本栏内裁掉，不撑出横向滚动条；
+   4) 对比列在窄屏是叠在主表上方的浮层（宽 70vw)，改固定布局 + 型号省略，
+      否则长型号会把得分列挤出面板被 overflow:hidden 裁掉。
+   整页表格退路（renderBenchmark 的 <table>）同步改列宽，靠的是同名类 .bm-col-*。 */
+@media only screen and (max-width: 902px) {
+  .bm-col-rank{width:48px;}
+  .bm-col-name{width:58%;}
+  #left .bm-c-rank{flex-basis:48px;width:48px;}
+  #left .bm-c-name{flex-basis:58%;width:58%;}
+  #left .bm-row>div{padding-left:6px;padding-right:6px;}
+  #left .bm-head-sticky>div{padding-left:6px;padding-right:6px;}
+  #head{margin:50px 12px 12px;}
+  #renew_list{overflow:hidden;}
+  body.bench #chose_list table{table-layout:fixed;width:100%;}
+  body.bench #chose_list td:first-child,body.bench #chose_list th:first-child{width:54px;}
+  body.bench #chose_list td:nth-child(2){overflow:hidden;text-overflow:ellipsis;}
 }
 #head{margin:50px 20px 20px;text-align:left;font-size:20px;}
 #head a{text-decoration:none;color:#676767;font-weight:bolder;text-shadow:0px 0px 1px rgba(0,0,0,0.4);font-family:"微软雅黑","宋体",Geneva,sans-serif;line-height:23px;}

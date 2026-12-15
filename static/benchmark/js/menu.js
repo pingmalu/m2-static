@@ -32,6 +32,6 @@ $scope.addToCompare=function(x,$event){
 if($event){$event.preventDefault();$event.stopPropagation();}
 if(!window.addSearchToCompare){return;}
 window.addSearchToCompare(x.url,x.title,x.summary,x);
-};});learn.filter('urldecode',function(){return function(url){return decodeURI(url);}});document.write("<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0'>");function stopmenuclick(){$('#menu2 .lihover>a').live('click',function(event){event.stopPropagation();event.preventDefault();});}
+};});learn.filter('urldecode',function(){return function(url){return decodeURI(url);}});if(!document.querySelector("meta[name='viewport']"))document.write("<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0'>");function stopmenuclick(){$('#menu2 .lihover>a').live('click',function(event){event.stopPropagation();event.preventDefault();});}
 $(window).resize(function(){if($(window).width()>1182){$('#menu2>ul').show();$('#menu2 .lihover>a').die('click');}else{stopmenuclick();}});$(document).click(function(){if($(window).width()<=1182)
 $('#menu2>ul').hide();});$('#menu2 .more').click(function(event){event.stopPropagation();$('#menu2>ul').toggle();});if($(window).width()<=1182){stopmenuclick();}

@@ -166,11 +166,15 @@
   }
 
   // 表头单独一张表：既是普通表头，也是吸顶表头（吸顶时直接复用它的结构）
-  function headTableHtml(label) {
+  // #info 拆成 .info-total / .info-date 两个 span：窄屏放不下时与 /llm 一样
+  // 依次隐藏日期、总数（见 renderBenchmarkChunked 里的 fitHead），而不是整串被裁掉。
+  function headTableHtml(label, total, lastUpdate) {
+    var info = '<span class="info-total">总数:' + total + '</span>'
+      + '<span class="info-date">更新日期 ' + escapeHtml(lastUpdate || '') + '</span>';
     return '<table class="bm-table bm-head">' + colgroupHtml() + '<thead><tr>'
       + '<th>排名</th>'
       + '<th>' + label + '</th>'
-      + '<th><div style="float:left;">性能</div><div id="info" style="float:right;font-weight:lighter;"></div></th>'
+      + '<th><div class="hd-label" style="float:left;">性能</div><div id="info" style="float:right;font-weight:lighter;">' + info + '</div></th>'
       + '</tr></thead></table>';
   }
 
@@ -351,7 +355,7 @@
 
     var html = '';
     html += '<div id="head"><a href="/' + type + '">' + title + '</a></div>\r\n';
-    html += '<div id="left">' + headTableHtml(label);
+    html += '<div id="left">' + headTableHtml(label, total, lastUpdate);
     for (var i = 0; i < total; i += CHUNK_ROWS) {
       html += chunkTableHtml(buildRows(items, max, i, Math.min(i + CHUNK_ROWS, total)));
     }
@@ -463,7 +467,7 @@
       + '<div class="bm-head-sticky">'
       + '<div class="bm-c-rank">排名</div>'
       + '<div class="bm-c-name">' + label + '</div>'
-      + '<div class="bm-c-mark"><span style="float:left;">性能</span><span id="info" style="float:right;font-weight:lighter;"></span></div>'
+      + '<div class="bm-c-mark"><span class="hd-label" style="float:left;">性能</span><span id="info" style="float:right;font-weight:lighter;"><span class="info-total">总数:' + total + '</span><span class="info-date">更新日期 ' + escapeHtml(lastUpdate) + '</span></span></div>'
       + '</div>'
       + '<div class="bm-vlist"></div>'
       + '</div>';
@@ -575,17 +579,27 @@
       var avail = vw <= 902 ? vw - 24 : Math.min(HIST_MAX_W, Math.round(vw * 0.45));
       var pre = renew.querySelector('pre.bm-hist');
       if (!pre) return;
+      var pres = renew.querySelectorAll('pre.bm-hist');
       // measureHistory 用当前字号做基准，而我们又会把量出来的字号写回去。
-      // 先还原成基准字号，否则每次 resize 都会在上一次缩小过的字号上再缩一档。
+      // 先把**所有**块还原成基准字号，否则每次 resize 都会在上一次缩小过的字号上再缩一档
+      // （与 /llm 的 fitHistory 同一个坑，2026-12-09 在 /llm 修过，这里一并对齐）。
       if (!histBaseFont) histBaseFont = getComputedStyle(pre).fontSize;
-      else if (pre.style.fontSize && pre.style.fontSize !== histBaseFont) pre.style.fontSize = histBaseFont;
+      for (var b = 0; b < pres.length; b++) {
+        if (pres[b].style.fontSize && pres[b].style.fontSize !== histBaseFont) {
+          pres[b].style.fontSize = histBaseFont;
+        }
+      }
       var m = measureHistory(histLines, pre, avail);
       if (!m) return;
       var w = Math.max(HIST_MIN_W, Math.min(m.width, avail));
       // --bm-hist-w 写在 <html> 上：CSS 里由它派生 --bm-panel-w，#right / #left 都用
       global.document.documentElement.style.setProperty('--bm-hist-w', w + 'px');
-      if (pre.style.fontSize !== m.fontSize + 'px') {
-        pre.style.fontSize = m.fontSize + 'px';
+      // 历史是多个 <pre> 块，字号必须一起改：只改第一块的话，窄屏时后面块仍是基准字号，
+      // 长行被 #renew_list 裁掉；且块高是按行数 × 14px 估的，字号不影响行高，不会跳滚动条。
+      for (var p = 0; p < pres.length; p++) {
+        if (pres[p].style.fontSize !== m.fontSize + 'px') {
+          pres[p].style.fontSize = m.fontSize + 'px';
+        }
       }
       // canvas 估宽与真实排版可能差几像素，且字号与宽度同时变化时一次测量可能
       // 仍拿到旧布局：按真实溢出量反复补，最多 4 轮（与 compare-pin.js 同思路）。
@@ -599,9 +613,64 @@
       }
     }
 
+    // 窄屏表头适配（与 /llm 的 fitHead 同一套做法）：「性能」与右侧
+    // 「总数 / 更新日期」挤不下时依次隐藏日期、总数，避免文字重叠或被表头
+    // 的 overflow:hidden 裁成看不懂的半截。吸顶表头宽度随 --bm-panel-w 变
+    // （展开对比列、右栏加宽都会挤到它），所以除了 resize 还用 ResizeObserver
+    // 盯着吸顶表头本身的宽度变化。
+    function setHdInfoMode(mode) {
+      var info = host.querySelector('#info');
+      if (!info || info.getAttribute('data-mode') === mode) return;
+      info.setAttribute('data-mode', mode);
+      var totalEl = info.querySelector('.info-total');
+      var dateEl = info.querySelector('.info-date');
+      if (dateEl) dateEl.style.display = mode === 'full' ? '' : 'none';
+      if (totalEl) totalEl.style.display = (mode === 'full' || mode === 'total') ? '' : 'none';
+    }
+
+    function fitHead() {
+      var info = host.querySelector('#info');
+      if (!info) return;
+      var cell = info.parentNode;
+      var label = cell ? cell.querySelector('.hd-label') : null;
+      if (!label) return;
+      if (!cell.getBoundingClientRect().width) return;
+      // 直接量真实布局：标题与右侧数字之间至少留 4px 间隙。
+      // #info 是 float:right，太窄时会掉到「性能」下一行（被 28px 表头裁掉），
+      // 那种情况水平间隙看起来还够，所以要先看它有没有换行。
+      function crowded() {
+        var ir = info.getBoundingClientRect();
+        var lr = label.getBoundingClientRect();
+        return ir.top > lr.top + 2 || ir.left - lr.right < 4;
+      }
+      setHdInfoMode('full');
+      if (crowded()) {
+        setHdInfoMode('total');
+        if (crowded()) setHdInfoMode('none');
+      }
+    }
+
+    var fitHeadScheduled = false;
+    function scheduleFitHead() {
+      if (fitHeadScheduled) return;
+      fitHeadScheduled = true;
+      var run = function () { fitHeadScheduled = false; fitHead(); };
+      if (global.requestAnimationFrame) global.requestAnimationFrame(run);
+      else global.setTimeout(run, 16);
+    }
+
+    var headObserver = null;
+    if (global.ResizeObserver) {
+      headObserver = new global.ResizeObserver(function () { scheduleFitHead(); });
+      var stickyHead = host.querySelector('#left .bm-head-sticky');
+      if (stickyHead) headObserver.observe(stickyHead);
+    }
+    scheduleFitHead();
+
     function onResize() {
       // 视口宽度变了，右栏可用宽度也跟着变（窄屏/宽屏切换时要重算）
       if (histLines.length) layoutHistory();
+      scheduleFitHead();
     }
 
     global.addEventListener('resize', onResize, { passive: true });
@@ -609,6 +678,7 @@
     vlistCleanup = function () {
       fillCancelled = true;
       global.removeEventListener('resize', onResize);
+      if (headObserver) headObserver.disconnect();
     };
 
     // 历史文本不参与第一帧：下一帧再铺（1.8 万行主表优先）。
@@ -663,7 +733,10 @@
     renderBenchmarkChunked(payload, { container: host });
     var info = document.getElementById('info');
     var hide = document.getElementById('infohide');
-    if (info && hide) info.textContent = hide.textContent;
+    // shell 里已把总数/日期拆成 .info-total / .info-date 两个 span（fitHead 要靠
+    // 它们逐级隐藏），这里只在旧结构（没有 span）时才回退到整串文本拷贝，
+    // 否则 textContent 会把 span 冲掉，窄屏就没法只隐藏日期了。
+    if (info && hide && !info.querySelector('.info-total')) info.textContent = hide.textContent;
     var spinner = document.getElementById('spinner');
     if (spinner) spinner.style.display = 'none';
     if (global.performance && global.performance.mark) {
