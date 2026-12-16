@@ -1,8 +1,7 @@
 /* ===== 深色模式下的导航栏：让黑色柔和过渡到页面底色 ===== */
 /* 原来顶部导航是 #252525→#0a0a0a 的纯黑灰渐变，底部几乎纯黑，
    与页面深色背景 #121417 之间会形成一条很硬的黑边；这里把渐变收束到
-   页面底色，并把硬黑 box-shadow 换成低透明度柔和阴影。
-   注意：下面这些规则只作用于 html[data-theme="dark"]，浅色模式完全不变。 */
+   页面底色，并把硬黑 box-shadow 换成低透明度柔和阴影。 */
 
 html[data-theme="dark"] #menu2,
 html[data-theme="dark"] #menu2 ul li a,
@@ -19,11 +18,15 @@ html[data-theme="dark"] #menu2 ul li a:hover {
   background-image: none;
 }
 
-/* 当前页选中态（.cb）与下拉子菜单：与导航栏同一套深灰色阶 */
-html[data-theme="dark"] #menu2 ul li a.cb {
+/* 桌面导航和窄屏菜单都用白色顶线标记当前栏目。 */
+#menu2 ul li a.cb {
   height: 31px;
   line-height: 29px;
-  border-top-color: rgba(255, 255, 255, 0.08);
+  border-top: 1px solid #fff;
+}
+
+html[data-theme="dark"] #menu2 ul li a.cb {
+  border-top-color: rgba(255, 255, 255, 0.85);
 }
 
 html[data-theme="dark"] #menu2 ul li ul {
