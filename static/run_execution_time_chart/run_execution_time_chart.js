@@ -51,6 +51,44 @@ function parseCsv(text) {
   return rows;
 }
 
+// 解析 deep-server 之类服务日志里的行：
+//   [2026-12-17 11:49:24.866] [_run] Execution time: 11.3965 seconds
+// 时间戳取自行首方括号，耗时取自 「Execution time: <数字> seconds」。
+function parseLog(text) {
+  const cleaned = text.replace(/^\uFEFF/, "");
+  const re = /^\s*\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?)\][^\n]*?Execution time:\s*(-?[\d.]+)\s*(ms|seconds?|s)?\b/gim;
+  const rows = [];
+  let m;
+  while ((m = re.exec(cleaned)) !== null) {
+    const raw = m[2].trim();
+    const duration = Number(raw);
+    if (!Number.isFinite(duration)) continue;
+    const unit = (m[3] || "seconds").toLowerCase();
+    // 秒是默认单位；ms 换算成秒。
+    const seconds = unit === "ms" ? duration / 1000 : duration;
+    const tsRaw = m[1].replace(" ", "T");
+    const ts = new Date(tsRaw);
+    rows.push({
+      time: !Number.isNaN(ts.getTime()) ? ts : null,
+      timeLabel: m[1],
+      duration: seconds,
+      index: rows.length + 1,
+    });
+  }
+  if (!rows.length) throw new Error("日志中未找到「Execution time: 数值 seconds」记录");
+  return rows;
+}
+
+// 根据内容自动识别 CSV / 日志文件：日志里会出现 Execution time:
+function parseFile(text) {
+  const cleaned = String(text || "").replace(/^\uFEFF/, "");
+  const lower = cleaned.toLowerCase();
+  if (lower.indexOf("execution time:") >= 0) {
+    return { rows: parseLog(cleaned), format: "日志" };
+  }
+  return { rows: parseCsv(cleaned), format: "CSV" };
+}
+
 function splitCsvLine(line) {
   const result = [];
   let cur = "";
@@ -221,9 +259,10 @@ function handleFile(file) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      currentRows = parseCsv(String(reader.result || ""));
+      const parsed = parseFile(String(reader.result || ""));
+      currentRows = parsed.rows;
       fileMeta.style.display = "block";
-      fileMeta.textContent = `已加载: ${file.name} · ${currentRows.length} 条记录`;
+      fileMeta.textContent = `已加载: ${file.name} · ${parsed.format} · ${currentRows.length} 条记录`;
       renderStats(currentRows);
       renderChart(currentRows);
     } catch (err) {
