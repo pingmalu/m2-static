@@ -511,7 +511,7 @@
     <div class="row">
       <button class="big" id="btnStart">点燃烽火 · 开始防守</button>
       <button class="ghost" id="btnCodexMenu">图鉴</button>
-      <a class="ghost" href="/">返回首页</a>
+      <a class="ghost" href="/" data-home-link>返回首页</a>
     </div>
     <p class="help">
       <b>全新玩法：</b>击杀敌人积蓄<b>烬能</b>，施放 <b>Q 陨星天火 / E 霜狱结界 / R 烽火鼓舞 / F 雷霆金雨</b> 四大秘术；连续击杀触发<b>连击金币加成</b>；滑动鼠标拾取战场掉落的<b>鎏金晶核</b>；每通过 5 波开启<b>圣物祝福三选一</b>；支持 <b>C 键 AI 指挥官代打</b> 随时接管！<br>
@@ -584,6 +584,12 @@
 <script src="js/hud.js"></script>
 <script type="module" src="js/render.js"></script>
 <script>
+  (function () {
+    var home = location.origin + "/";
+    document.querySelectorAll("a[data-home-link]").forEach(function (a) {
+      a.href = home;
+    });
+  })();
   setTimeout(function () { if (!window.__tower3d) document.getElementById("loadErr").style.display = "block"; }, 10000);
 </script>
 </body>

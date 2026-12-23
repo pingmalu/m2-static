@@ -24,7 +24,7 @@
 
     <div id="pt-topbar">
       <div class="pt-bar-group">
-        <a class="pt-pill" href="/">← 首页</a>
+        <a class="pt-pill" href="/" data-home-link>← 首页</a>
         <div id="pt-slots" aria-label="同屏角色切换"></div>
       </div>
       <div class="pt-bar-group">
@@ -47,7 +47,7 @@
         <div class="pt-head">
           <div class="pt-title">折纸旅途<span>Papertrails · 4P Co-op</span></div>
           <div class="pt-actions">
-            <a class="pt-btn primary" href="/">返回首页</a>
+            <a class="pt-btn primary" href="/" data-home-link>返回首页</a>
             <button class="pt-btn" type="button" id="pt-close">关闭 (Esc)</button>
           </div>
         </div>
@@ -110,5 +110,13 @@
       </div>
     </div>
 
+    <script>
+      (function () {
+        var home = location.origin + '/';
+        document.querySelectorAll('a[data-home-link]').forEach(function (a) {
+          a.href = home;
+        });
+      })();
+    </script>
   </body>
 </html>
