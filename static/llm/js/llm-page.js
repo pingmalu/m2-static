@@ -345,6 +345,70 @@ $(document).ready(function () {
     }
   }
 
+  // 缓存整表每行「图标 + 完整模型名 + 全部徽标」的自然内容宽度（不含单元格左右 padding）：
+  //   1) 避免窄屏 data-bh 隐藏徽标后 offsetWidth 变成 0，导致旋转屏幕/拉宽窗口时漏算徽标宽度；
+  //   2) 用实际内容的 P98 宽度与 #left 容器宽度动态计算「大模型」列宽，消除模型列与综合得分列之间的多余空白，
+  //      并保证 21:9/32:9 超宽屏、16:9/16:10 桌面、4:3/分屏、平板与手机横竖屏等任意长宽比下比例均衡。
+  var rowMetricsCache = null;
+  var lastNameColW = 0;
+  var lastTableW = 0;
+
+  function collectRowMetrics(rows, ctx) {
+    var list = [];
+    var needs = [];
+    for (var i = 0; i < rows.length; i++) {
+      var tr = rows[i];
+      var cell = tr.children[1];
+      if (!cell) continue;
+      var nameEl = cell.querySelector('.mname');
+      if (!nameEl) continue;
+      var baseW = textWidth(ctx, nameEl.textContent, fontOf(nameEl));
+      if (cell.querySelector('.vl')) baseW += 19; // 厂商图标 14px + margin 5px
+      var badges = cell.querySelectorAll('.v, .e, .src');
+      var widths = [], kinds = [], badgeSum = 0;
+      for (var j = 0; j < badges.length; j++) {
+        var bw = badges[j]._bw;
+        if (!bw) {
+          var ow = badges[j].offsetWidth;
+          if (ow > 0) {
+            bw = ow + 6;
+            badges[j]._bw = bw;
+          } else {
+            bw = Math.ceil(textWidth(ctx, badges[j].textContent, fontOf(badges[j]))) + 16;
+          }
+        }
+        widths.push(bw);
+        badgeSum += bw;
+        kinds.push(badges[j].classList.contains('v') ? 'vendor'
+          : badges[j].classList.contains('e') ? 'effort' : 'src');
+      }
+      list.push({ tr: tr, baseW: baseW, widths: widths, kinds: kinds });
+      needs.push(Math.ceil(baseW + badgeSum));
+    }
+    needs.sort(function (a, b) { return a - b; });
+    var p98 = needs.length ? needs[Math.min(needs.length - 1, Math.floor(needs.length * 0.98))] : 280;
+    var maxNeed = needs.length ? needs[needs.length - 1] : 310;
+    return { rows: list, p98Content: p98, maxContent: maxNeed };
+  }
+
+  function syncStickyWidths(table) {
+    var clip = document.querySelector('#left .bm-sticky-clip');
+    if (!table || !clip) return;
+    var headThs = table.querySelectorAll('thead th');
+    var stickyHead = clip.querySelector('.sticky-thead');
+    var stickyThs = stickyHead ? stickyHead.querySelectorAll('th') : [];
+    var total = 0;
+    for (var i = 0; i < headThs.length; i++) {
+      var w = Math.round(headThs[i].getBoundingClientRect().width || headThs[i].offsetWidth || 0);
+      total += w;
+      if (stickyThs[i]) stickyThs[i].style.width = w + 'px';
+    }
+    if (total > 0 && stickyHead) {
+      stickyHead.style.width = total + 'px';
+      clip.style.width = total + 'px';
+    }
+  }
+
   // 徽标优先级：厂商 > 推理等级 > 源。逐行量「模型名 + 保留的徽标」是否超宽，
   // 超了就把这一行后面的徽标依次隐藏（源 → 推理等级 → 厂商），
   // 保证大模型列始终是一行，名字过长时自己省略。逐行判断，不是全表一刀切。
@@ -353,43 +417,57 @@ $(document).ready(function () {
     if (!table) return;
     var rows = table.querySelectorAll('tbody tr');
     if (!rows.length) return;
-    var ctx = measureCtx();
-    if (!ctx) return;
-    var cellW = rows[0].children[1].getBoundingClientRect().width;
+    var firstCell = rows[0].children[1];
+    if (!firstCell) return;
+    var tableW = table.getBoundingClientRect().width;
+    if (!tableW) return;
+
+    if (!rowMetricsCache || rowMetricsCache.rows.length !== rows.length) {
+      var ctx = measureCtx();
+      if (!ctx) return;
+      rowMetricsCache = collectRowMetrics(rows, ctx);
+    }
+
+    var cs = getComputedStyle(firstCell);
+    var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var cap = Math.min(
+      rowMetricsCache.maxContent + padX + 4,
+      Math.max(rowMetricsCache.p98Content + padX + 18, 296)
+    );
+    var targetColW = Math.round(Math.min(cap, Math.min(tableW * 0.48, 130 + tableW * 0.19)));
+    var nameCol = table.querySelector('col.lc-name');
+    var colChanged = false;
+    if (nameCol && targetColW > 0 && Math.abs(targetColW - lastNameColW) >= 1) {
+      lastNameColW = targetColW;
+      nameCol.style.width = targetColW + 'px';
+      colChanged = true;
+    }
+    if (colChanged || Math.abs(tableW - lastTableW) >= 1) {
+      lastTableW = tableW;
+      syncStickyWidths(table);
+    }
+
+    var cellW = firstCell.getBoundingClientRect().width;
     if (!cellW) return;
-    var avail = cellW - 20; // td 左右各 10px padding
-    for (var i = 0; i < rows.length; i++) {
-      var tr = rows[i];
-      var cell = tr.children[1];
-      if (!cell) continue;
-      var nameEl = cell.querySelector('.mname');
-      if (!nameEl) continue;
-      var w = textWidth(ctx, nameEl.textContent, fontOf(nameEl));
-      var icon = cell.querySelector('.vl');
-      if (icon) w += 19; // 厂商图标 14px + margin 5px
-      var badges = cell.querySelectorAll('.v, .e, .src');
-      // 先把每个徽标的宽度和种类取出来（offsetWidth 读一次缓存，不反复触发布局）
-      var widths = [], kinds = [];
-      for (var j = 0; j < badges.length; j++) {
-        widths.push(badges[j].offsetWidth + 6);
-        kinds.push(badges[j].classList.contains('v') ? 'vendor'
-          : badges[j].classList.contains('e') ? 'effort' : 'src');
-      }
+    var avail = cellW - padX;
+    var list = rowMetricsCache.rows;
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
       var level = 0;
       while (level < HIDE_ORDER.length) {
-        var total = w;
-        for (var k = 0; k < widths.length; k++) {
-          var rank = HIDE_ORDER.indexOf(kinds[k]);
+        var total = item.baseW;
+        for (var k = 0; k < item.widths.length; k++) {
+          var rank = HIDE_ORDER.indexOf(item.kinds[k]);
           if (rank >= 0 && rank < level) continue;
-          total += widths[k];
+          total += item.widths[k];
         }
         if (total <= avail) break;
         level += 1;
       }
       var tag = level ? String(level) : '';
-      if (tr.getAttribute('data-bh') !== tag) {
-        if (tag) tr.setAttribute('data-bh', tag);
-        else tr.removeAttribute('data-bh');
+      if (item.tr.getAttribute('data-bh') !== tag) {
+        if (tag) item.tr.setAttribute('data-bh', tag);
+        else item.tr.removeAttribute('data-bh');
       }
     }
   }
@@ -400,27 +478,45 @@ $(document).ready(function () {
     fitScheduled = true;
     var run = function () {
       fitScheduled = false;
-      fitHead();
       fitRows();
+      fitHead();
     };
     if (window.requestAnimationFrame) window.requestAnimationFrame(run);
     else setTimeout(run, 16);
   }
 
   window.bmFitLlmHead = function () {
-    var table = document.querySelector('#left table');
-    if (table) {
-      var rows = table.querySelectorAll('tbody tr[data-bh]');
-      for (var i = 0; i < rows.length; i++) rows[i].removeAttribute('data-bh');
-    }
-    fitHead();
     fitRows();
+    fitHead();
   };
 
+  var leftObserver = null;
+  var lastObservedLeftW = 0;
+  function observeLeftBox() {
+    if (!window.ResizeObserver) return;
+    var left = document.getElementById('left');
+    if (!left) return;
+    if (leftObserver) leftObserver.disconnect();
+    leftObserver = new ResizeObserver(function (entries) {
+      var w = entries && entries[0] && entries[0].contentRect
+        ? entries[0].contentRect.width
+        : left.getBoundingClientRect().width;
+      if (w > 0 && Math.abs(w - lastObservedLeftW) > 0.5) {
+        lastObservedLeftW = w;
+        scheduleFit();
+      }
+    });
+    leftObserver.observe(left);
+  }
+
   function afterRender() {
+    rowMetricsCache = null;
+    lastNameColW = 0;
+    lastTableW = 0;
     tabtit();
-    scheduleFit();
     fitHistory();
+    observeLeftBox();
+    scheduleFit();
   }
 
   window.addEventListener('resize', function () {

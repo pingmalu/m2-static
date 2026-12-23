@@ -311,16 +311,35 @@
   #renew_list .panel { max-width: none; }
 }
 
-/* 主表列宽：用 colgroup 固定百分比。
-   以前是 th 的 width="52%"，表头里的「综合得分 + 总数 + 更新日期」在窄屏比整行还宽，
-   自动布局会把「综合得分」列撑到内容宽（甚至超出屏幕），把大模型列挤到 40px。
-   固定布局后列宽不再受表头文字影响，超宽的内容自己省略。 */
+/* 主表列宽：用 colgroup 固定布局，防止表头文字在窄屏撑宽「综合得分」列。
+   首屏由下面的响应式规则先给出紧凑初值（注意 Chromium 的 table-layout:fixed 会忽略 <col> 上的 clamp/min），
+   渲染后 llm-page.js 再按实际行内容宽度（P98）与 #left 容器实时宽度做连续收敛，
+   既消除宽屏/超宽屏上「大模型」与「综合得分」之间的大片空白，又兼容竖屏手机、平板与分屏等任意长宽比。 */
 #left table{table-layout:fixed;width:100%;}
 #left .lc-rank{width:56px;}
-#left .lc-name{width:52%;}
+#left .lc-name{width:314px;}
+/* 收紧「大模型」与「综合得分」两列交界处的内边距（保留 12px 呼吸间距，减少视觉断层） */
+#left thead th:nth-child(2),
+.sticky-wrap .sticky-thead th:nth-child(2){padding-right:6px !important;}
+#left thead th:nth-child(3),
+.sticky-wrap .sticky-thead th:nth-child(3){padding-left:6px !important;}
+#left tbody td:nth-child(2){padding-right:6px;}
+#left tbody td:nth-child(3){padding-left:6px;}
+@media only screen and (max-width: 1500px) {
+  #left .lc-name{width:32%;}
+}
+@media only screen and (max-width: 1200px) {
+  #left .lc-name{width:42%;}
+}
 @media only screen and (max-width: 902px) {
   #left .lc-rank{width:40px;}
-  #left .lc-name{width:58%;}
+  #left .lc-name{width:280px;}
+  #left thead th:first-child,
+  .sticky-wrap .sticky-thead th:first-child{padding:0 6px !important;}
+  #left tbody td:first-child{padding-left:6px;padding-right:6px;}
+}
+@media only screen and (max-width: 640px) {
+  #left .lc-name{width:48%;}
 }
 
 /* 深色主题覆盖 */
