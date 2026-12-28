@@ -558,6 +558,18 @@ $(document).ready(function () {
     dialog.showModal();
   }
 
+  var detailsDialog = document.getElementById('llm-details');
+  if (detailsDialog) {
+    detailsDialog.addEventListener('click', function (event) {
+      if (event.target !== detailsDialog) return;
+      var rect = detailsDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right
+          || event.clientY < rect.top || event.clientY > rect.bottom) {
+        detailsDialog.close();
+      }
+    });
+  }
+
   function switchView(json, key) {
     if (window.LlmView.key === key) return;
     var next = document.createElement('div');

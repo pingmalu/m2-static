@@ -79,131 +79,39 @@ html[data-theme="dark"] #menu2 ul {
   margin: 0 6px;
 }
 
+html[data-theme="dark"] {
+  --wg-bg: #1a1c20;
+  --wg-bg-1: #232529;
+  --wg-bg-2: #2a2d32;
+  --wg-bg-3: #34373d;
+  --wg-line: #3a3d43;
+  --wg-line-soft: #2e3137;
+  --wg-ink: #e8eaed;
+  --wg-ink-2: #b0b3b8;
+  --wg-ink-3: #6b6e74;
+  --wg-ink-4: #4a4d52;
+  --wg-teal: #4dd0e1;
+  --wg-teal-d: #00acc1;
+  --wg-teal-soft: rgba(77, 208, 225, 0.12);
+  --wg-bar-bg: linear-gradient(90deg, rgba(77, 208, 225, 0.14), rgba(77, 208, 225, 0.28));
+  --wg-green: #66bb6a;
+  --wg-green-soft: rgba(102, 187, 106, 0.18);
+  --wg-amber: #ffa726;
+  --wg-red: #ef5350;
+  --wg-purple: #ba68c8;
+  --wg-blue: #5c9eff;
+  --wg-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
 html[data-theme="dark"] body {
-  background-color: #121417;
-  color: #c9ced6;
-}
-
-html[data-theme="dark"] table {
-  background: #181b20;
-  color: #c9ced6;
-}
-
-html[data-theme="dark"] tbody tr:nth-child(2n-1):not(#chose_head) {
-  background-color: #1f2329;
-}
-
-html[data-theme="dark"] th {
-  background-color: #3a3f47;
-  color: #e6e6e6;
-}
-
-html[data-theme="dark"] tbody th,
-html[data-theme="dark"] #chose_head,
-html[data-theme="dark"] #chose_head th {
-  background-color: #1f7a57;
-  color: #eef6f2;
-}
-
-html[data-theme="dark"] tbody tr.linkstatus:hover {
-  background-color: rgba(46, 168, 121, 0.18);
-}
-
-html[data-theme="dark"] #center td div,
-html[data-theme="dark"] #left .bm-row .bm-bar {
-  background-color: #23415e;
-  color: #c9d6e3;
-}
-
-html[data-theme="dark"] #left .bm-vlist,
-html[data-theme="dark"] #left .bm-row {
-  background: #181b20;
-  color: #c9ced6;
-}
-
-html[data-theme="dark"] #left .bm-row.bm-odd {
-  background: #1f2329;
-}
-
-html[data-theme="dark"] #left .bm-row:active {
-  background: #2a3f55;
-}
-
-html[data-theme="dark"] #left .bm-head-sticky {
-  background: #3a3f47;
-  color: #e6e6e6;
-}
-
-html[data-theme="dark"] #chose_list td div {
-  background-color: #1d6f63;
-  color: #e0fff9;
-}
-
-html[data-theme="dark"] #chose_list tr.chose_one.chose_flash td {
-  -webkit-animation: choseRowFlashDark 0.65s ease-in-out;
-  animation: choseRowFlashDark 0.65s ease-in-out;
-}
-
-html[data-theme="dark"] #chose_list tr.chose_one.chose_flash td div {
-  -webkit-animation: choseBarFlashDark 0.65s ease-in-out;
-  animation: choseBarFlashDark 0.65s ease-in-out;
-}
-
-@-webkit-keyframes choseRowFlashDark {
-  0%, 100% { background-color: transparent; }
-  20%, 65% { background-color: rgba(251, 191, 36, 0.24); }
-  42% { background-color: transparent; }
-}
-
-@keyframes choseRowFlashDark {
-  0%, 100% { background-color: transparent; }
-  20%, 65% { background-color: rgba(251, 191, 36, 0.24); }
-  42% { background-color: transparent; }
-}
-
-@-webkit-keyframes choseBarFlashDark {
-  0%, 100% { background-color: #1d6f63; }
-  20%, 65% { background-color: #8a6d1b; }
-  42% { background-color: #1d6f63; }
-}
-
-@keyframes choseBarFlashDark {
-  0%, 100% { background-color: #1d6f63; }
-  20%, 65% { background-color: #8a6d1b; }
-  42% { background-color: #1d6f63; }
-}
-
-html[data-theme="dark"] #head a {
-  color: #b8bec7;
-  text-shadow: none;
-}
-
-html[data-theme="dark"] #right {
-  border-left-color: rgba(255, 255, 255, 0.12);
-}
-
-html[data-theme="dark"] #renew_list,
-html[data-theme="dark"] #renew_list pre {
-  color: #9ba3af;
-}
-
-/* 说明栏小标题（使用说明 / 更新历史）在深色下用亮一点的颜色 */
-html[data-theme="dark"] #renew_list h4 {
-  color: #d6dbe3;
-}
-html[data-theme="dark"] #renew_list p {
-  color: #9ba3af;
-}
-
-html[data-theme="dark"] .sticky-wrap .sticky-intersect th {
-  background-color: #2f343c;
-  color: #e6e6e6;
+  background-color: var(--wg-bg);
+  color: var(--wg-ink);
 }
 
 html[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.20);
 }
 
 html[data-theme="dark"] ::-webkit-scrollbar-track {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: transparent;
 }

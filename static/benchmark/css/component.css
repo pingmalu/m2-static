@@ -1,11 +1,11 @@
 /* Component styles */
-table{border-collapse:collapse;margin-bottom:3em;width:100%;background:#fff;}
+table{border-collapse:collapse;margin-bottom:3em;width:100%;background:var(--wg-bg-1, #fff);color:var(--wg-ink-2, #4b5563);}
 td,th{padding:0.75em 0.75em;text-align:left;}
-td.err{background-color:#e992b9;color:#fff;font-size:0.75em;text-align:center;line-height:1;}
-th{background-color:#808080;font-weight:bold;color:#F0F0F0;white-space:nowrap;}
-tbody th{background-color:#2ea879;}
-tbody tr:nth-child(2n-1):not(#chose_head){background-color:#f5f5f5;transition:all .125s ease-in-out;}
-tbody tr.linkstatus:hover{background-color:rgba(129,208,177,.3);}
+td.err{background-color:rgba(239,83,80,.15);color:var(--wg-red, #ef5350);font-size:0.75em;text-align:center;line-height:1;}
+th{background-color:var(--wg-bg, #f3f5f8);font-weight:500;color:var(--wg-ink-3, #6b6e74);white-space:nowrap;}
+tbody th{background-color:var(--wg-bg, #f3f5f8);color:var(--wg-green, #2e8b57);}
+tbody tr:nth-child(2n-1):not(#chose_head){background-color:var(--wg-bg-1, #fff);transition:none;}
+tbody tr.linkstatus:hover{background-color:var(--wg-bg-2, #f6f8fa);}
 /* For appearance */
 .sticky-wrap{overflow-x:auto;overflow-y:hidden;position:relative;width:100%;}
 .sticky-wrap .sticky-thead,.sticky-wrap .sticky-col,.sticky-wrap .sticky-intersect{opacity:0;position:absolute;top:0;left:0;transition:all .125s ease-in-out;z-index:50;width:auto; /* Prevent table from stretching to full size */}
@@ -14,7 +14,7 @@ position:fixed;left:auto;opacity:1;display:none;
 /* 用固定布局 + 与表体一致的列宽，避免自动布局把列宽重新分配导致错位 */
 table-layout:fixed;}
 .sticky-wrap .sticky-intersect{opacity:1;z-index:150;}
-.sticky-wrap .sticky-intersect th{background-color:#666;color:#eee;}
+.sticky-wrap .sticky-intersect th{background-color:var(--wg-bg, #f3f5f8);color:var(--wg-ink-3, #6b6e74);}
 .sticky-wrap td,.sticky-wrap th{box-sizing:border-box;}
 /* Not needed for sticky header/column functionality */
 td.user-name{text-transform:capitalize;}
