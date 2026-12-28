@@ -389,3 +389,39 @@ html[data-theme="dark"] #renew_list h4 { color: #d6dbe3; }
 html[data-theme="dark"] #renew_list p { color: #9ba3af; }
 html[data-theme="dark"] #renew_list pre { color: #8b94a3; }
 html[data-theme="dark"] #chose_list .cmp-tag { color: #8b95a5; }
+
+/* 综合、专项及独立的未排名区。保留全部行便于浏览器查找。 */
+#llm-nav { margin: 0 20px 12px; text-align: left; }
+.llm-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.llm-tabs button, #llm-details button, .llm-detail {
+  font: inherit; cursor: pointer; background: transparent; border: none; color: inherit;
+}
+.llm-tabs button { padding: 5px 9px; border-radius: 5px; color: #52677e; }
+.llm-tabs small { font-size: inherit; font-variant-numeric: tabular-nums; opacity: .8; }
+.llm-tabs button:hover { background: #eaf2f9; }
+.llm-tabs button[aria-pressed="true"] { background: #276da8; color: white; }
+.llm-caption { margin-top: 7px; line-height: 1.7; color: #586774; }
+.llm-caption a { color: inherit; white-space: nowrap; }
+#filters [hidden] { display: none; }
+#left .llm-group { cursor: default; scroll-margin-top: 68px; }
+#left .llm-group td { padding: 10px; font-weight: bold; text-align: left; background: #e5edf4; color: #37546d; }
+#left tr[data-row] td:last-child { text-align: left; white-space: nowrap; padding-right: 31px; position: relative; }
+#left .llm-detail { position: absolute; right: 2px; top: 0; height: 100%; width: 26px; padding: 0; color: #4f789b; font-size: 14px; }
+#left .llm-detail:hover { color: #006acf; }
+#left .llm-unranked { color: #64748b; font-variant-numeric: tabular-nums; }
+#llm-details { margin: auto; max-height: 90vh; overflow-y: auto; box-sizing: border-box; width: min(450px, 93vw); padding: 18px; border: 1px solid #8797aa60; border-radius: 10px; color: #354b60; background: white; font-size: 13px; line-height: 1.65; }
+#llm-details::backdrop { background: rgba(15, 26, 42, .4); }
+#llm-details button { float: right; font-size: 23px; line-height: 24px; }
+#llm-details h3 { margin: 0 25px 8px 0; font-size: 16px; }
+#llm-details ul { padding: 0; list-style: none; overflow-wrap: anywhere; }
+#llm-details li { border-top: 1px solid #8797aa40; padding: 7px 0; }
+html[data-theme="dark"] .llm-caption, html[data-theme="dark"] #left .llm-unranked,
+html[data-theme="dark"] .llm-tabs button:not([aria-pressed="true"]) { color: #a9bacb; }
+html[data-theme="dark"] #llm-details, html[data-theme="dark"] #left .llm-group td,
+html[data-theme="dark"] .llm-tabs button:hover:not([aria-pressed="true"]) { background: #1e2935; color: #c4d5e3; }
+html[data-theme="dark"] #left .llm-detail { color: #89b0d4; }
+@media (max-width: 480px) {
+  #llm-nav { margin: 0 9px 9px; }
+  .llm-tabs button { padding: 6px; }
+  .llm-tabs { gap: 2px; }
+}

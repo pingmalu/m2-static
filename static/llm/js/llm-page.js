@@ -1,6 +1,6 @@
 /*********************************
  * 功能：大模型天梯表页面交互
- *   - 拉取 /api/llm 并渲染（行数多时分帧插入，避免卡顿）
+ *   - 拉取 /api/llm 并渲染（全量 DOM 支持浏览器查找）
  *   - 厂商 / 推理等级 / 交叉验证源数量筛选
  *   - 点击行加入对比列（localStorage 持久化）
  *   - 点击对比列表头只收起对比列，已选内容保留
@@ -28,12 +28,24 @@ if (window.angular) {
 }
 
 $(document).ready(function () {
-  var COMPARE_KEY = 'm2_llm_compare';
+  function compareKey() {
+    var view = window.LlmView;
+    return 'm2_llm_compare' + (view && view.board ? '_' + view.key : '');
+  }
 
   function readCompare() {
     try {
-      var value = JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]');
-      return Array.isArray(value) ? value : [];
+      var value = JSON.parse(localStorage.getItem(compareKey()) || '[]');
+      var view = window.LlmView;
+      var seen = Object.create(null);
+      if (!view || !Array.isArray(value)) return [];
+      return value.map(function (saved) {
+        return saved.id ? view.byId[saved.id] : view.byName[saved.name];
+      }).filter(function (row) {
+        if (!row || seen[row.id]) return false;
+        seen[row.id] = true;
+        return true;
+      });
     } catch (e) {
       return [];
     }
@@ -41,14 +53,10 @@ $(document).ready(function () {
 
   function writeCompare(items) {
     try {
-      localStorage.setItem(COMPARE_KEY, JSON.stringify(items));
+      localStorage.setItem(compareKey(), JSON.stringify(items.map(function (item) { return {id: item.id}; })));
     } catch (e) {
       /* 配额不足时静默降级 */
     }
-  }
-
-  function keyOf(name, mark) {
-    return String(name || '').trim().toLowerCase() + '|' + String(mark);
   }
 
   function escapeHtml(s) {
@@ -58,7 +66,7 @@ $(document).ready(function () {
   }
 
   function compareRowHtml(item) {
-    var maxMark = 100;
+    var maxMark = window.LlmView.max || 1;
     var width = Math.min(100, Math.max(2, Math.round((parseFloat(item.mark) || 0) / maxMark * 100)));
     var tags = [];
     if (item.vendor) tags.push(item.vendor);
@@ -67,13 +75,13 @@ $(document).ready(function () {
     var icon = item.vendor && logos[item.vendor]
       ? '<i class="vl" aria-hidden="true">' + logos[item.vendor] + '</i>'
       : '';
-    return '<tr class="chose_one" data-key="' + escapeHtml(keyOf(item.name, item.mark)) + '">'
+    return '<tr class="chose_one" data-key="' + escapeHtml(item.id) + '">'
       + '<td>' + escapeHtml(item.rank || '-') + '</td>'
       + '<td>' + icon + escapeHtml(item.name)
       + (tags.length ? ' <span class="cmp-tag">' + escapeHtml(tags.join(' · ')) + '</span>' : '')
       + '</td>'
-      + '<td style="text-align:left;"><div style="width:' + width + '%">'
-      + escapeHtml(item.mark) + '</div></td></tr>';
+      + '<td style="text-align:left;">' + (item.rank ? '<div style="width:' + width + '%">' : '')
+      + escapeHtml(window.LlmView.markText(item)) + (item.rank ? '</div>' : '') + '</td></tr>';
   }
 
   // 表头点掉对比列后只是收起；已选仍在 localStorage，再点榜单行会重新展开
@@ -111,11 +119,11 @@ $(document).ready(function () {
 
   function addToCompare(item) {
     var items = readCompare();
-    var key = keyOf(item.name, item.mark);
+    var key = item.id;
     var wasHidden = compareHidden;
     compareHidden = false;
     for (var i = 0; i < items.length; i++) {
-      if (keyOf(items[i].name, items[i].mark) === key) {
+      if (items[i].id === key) {
         // 收起后再点同一行：把对比列展开，并闪一下已有的那一行
         if (wasHidden) setCompareVisible(true);
         flashRow(key);
@@ -130,24 +138,10 @@ $(document).ready(function () {
   // 搜索结果点击：由 menu.js 的 Angular 模板调用。
   // 只加入对比列（已存在则闪烁），不隐藏搜索面板、不清空输入。
   window.addSearchToCompare = function (url, title, summary, extra) {
-    extra = extra || {};
-    var mark = parseFloat(extra.mark);
-    if (!isFinite(mark)) {
-      var found = /得分\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(summary || ''));
-      mark = found ? parseFloat(found[1]) : 0;
-    }
-    var rank = extra.rank;
-    if (rank == null || rank === '') {
-      var rankFound = /排名\s*(\d+)/.exec(String(summary || ''));
-      rank = rankFound ? rankFound[1] : '-';
-    }
-    addToCompare({
-      name: String(title || extra.title || '').trim(),
-      rank: rank,
-      mark: mark,
-      vendor: extra.vendor || '',
-      effort: extra.effort || ''
-    });
+    var view = window.LlmView;
+    if (!view) return;
+    var row = (extra && view.byId[extra.id]) || view.byName[title];
+    if (row) addToCompare(row);
   };
 
   function flashRow(key) {
@@ -166,17 +160,19 @@ $(document).ready(function () {
 
   function applyFilters() {
     var shown = 0;
-    $('#left tbody tr').each(function () {
+    $('#left tbody tr[data-row]').each(function () {
       var $tr = $(this);
       var ok = true;
       if (activeVendor && $tr.attr('data-vendor') !== activeVendor) ok = false;
       if (ok && activeEffort && $tr.attr('data-effort') !== activeEffort) ok = false;
       if (ok && activeSources) {
-        var list = ($tr.attr('data-sources') || '').split(',').filter(Boolean);
-        if (list.length < activeSources) ok = false;
+        if (Number($tr.attr('data-families')) < activeSources) ok = false;
       }
       $tr.toggle(ok);
       if (ok) shown++;
+    });
+    $('#left .llm-group').each(function () {
+      $(this).toggle($(this).nextUntil('.llm-group').filter(':visible').length > 0);
     });
     $('#filters .fchip').removeClass('on');
     if (activeVendor) $('#filters .fchip[data-filter-vendor="' + activeVendor + '"]').addClass('on');
@@ -513,7 +509,7 @@ $(document).ready(function () {
     rowMetricsCache = null;
     lastNameColW = 0;
     lastTableW = 0;
-    tabtit();
+    if (!document.querySelector('#left .sticky-enabled')) tabtit();
     fitHistory();
     observeLeftBox();
     scheduleFit();
@@ -526,6 +522,61 @@ $(document).ready(function () {
     }
   }, { passive: true });
 
+  function showDetails(row) {
+    var view = window.LlmView;
+    var dialog = document.getElementById('llm-details');
+    var notes = [view.labels[row.status] + ' · ' + view.markText(row)];
+    if (row.first_seen) notes.push('首次收录 ' + row.first_seen
+      + (row.first_mark != null ? '（当时 ' + row.first_mark.toFixed(2) + ' 分）' : ''));
+    if (row.last_seen) notes.push('最近观测批次 ' + row.last_seen);
+    if (row.status === 'stale') notes.push('本批没有匹配的观测，保留历史记录');
+    if (view.board) notes.push(view.board.label);
+    else if (row.sources && row.sources.length && row.confidence != null && row.families != null) {
+      notes.push(row.families + ' 个独立来源家族 · 覆盖强度 ' + Math.round(row.confidence * 100) + '%');
+      notes.push('跨榜一致性 ' + (row.agreement == null ? '不足两家，无法计算' : Math.round(row.agreement * 100) + '%'));
+    }
+    var observations = row.observations || {};
+    var sources = view.board ? [view.board.source] : Object.keys(observations);
+    var detail = sources.map(function (s) {
+      var o = observations[s];
+      var label = view.sourceLabel[s] || s;
+      var outcome = view.board ? view.markText(row) : row.excluded[s] ||
+        (row.weights[s] ? '校准 ' + (row.detail[s] * 100).toFixed(2) + ' · 权重 ' + row.weights[s].toFixed(3) : '仅供参考');
+      var raw = o.raw_points != null ? o.raw_points : o.raw_value != null ? o.raw_value : o.intelligence_index;
+      var measurement = raw != null ? '原始 ' + raw : '归一 ' + o.value.toFixed(4);
+      var family = s.indexOf('arena_') === 0 ? 'arena' : s;
+      var test = !view.board && row.without_family;
+      if (test && Object.prototype.hasOwnProperty.call(test, family) && (family !== 'arena' || s === 'arena_agent')) {
+        outcome += ' · 去掉该家族后' + (test[family] == null ? '无法排名' : ' ' + test[family].toFixed(2));
+      }
+      return '<li><b>' + escapeHtml(label) + '</b> · ' + escapeHtml(outcome)
+        + '<br>' + escapeHtml([o.raw, o.effort, o.harness, o.router ? '路由系统' : '', o.date, measurement, o.origin === 'mirror' ? '镜像补充' : ''].filter(Boolean).join(' · ')) + '</li>';
+    });
+    dialog.querySelector('h3').textContent = row.name;
+    dialog.querySelector('p').textContent = notes.join(' · ');
+    dialog.querySelector('ul').innerHTML = detail.join('');
+    dialog.showModal();
+  }
+
+  function switchView(json, key) {
+    if (window.LlmView.key === key) return;
+    var next = document.createElement('div');
+    next.innerHTML = window.renderLlm(json, key);
+    ['#llm-nav', '#filters', '#left tbody', '#infohide'].forEach(function (sel) {
+      document.querySelector(sel).innerHTML = next.querySelector(sel).innerHTML;
+    });
+    $('#left .hd-label').text(next.querySelector('.hd-label').textContent);
+    $('#left .info-total b').text(next.querySelector('.info-total b').textContent);
+    activeVendor = activeEffort = '';
+    activeSources = 0;
+    $('#filter_toggle').removeClass('has-filter');
+    var scope = window.angular && angular.element(document.getElementById('search_body')).scope();
+    if (scope && scope.greeting) scope.$apply(function () { scope.change(); });
+    compareHidden = false;
+    renderCompare();
+    afterRender();
+  }
+
   function onSuccess(json) {
     if (!json || !json.data || !json.data.history) {
       $('#center').html('<div style="padding:2rem;font-size:14px;color:#a00">'
@@ -535,28 +586,20 @@ $(document).ready(function () {
     }
     $('#center').html(window.renderLlm(json));
 
-    // 点击左侧行 → 加入对比列
-    $('#left tbody').on('click', 'tr', function () {
-      var $cells = $(this).children();
-      var rank = $cells.eq(0).text().trim();
-      var cell = $cells.eq(1).clone();
-      cell.find('.v, .e, .src, .vl').remove();
-      var name = cell.text().trim();
-      var mark = parseFloat($cells.eq(2).text()) || 0;
-      addToCompare({
-        name: name,
-        rank: rank,
-        mark: mark,
-        vendor: $(this).attr('data-vendor') || '',
-        effort: $(this).attr('data-effort') || ''
-      });
+    $('#llm-nav').on('click', '[data-board]', function () {
+      switchView(json, $(this).attr('data-board'));
+    });
+    $('#left tbody').on('click', 'tr[data-row]', function (event) {
+      var row = window.LlmView.rows[Number(this.getAttribute('data-row'))];
+      if ($(event.target).closest('.llm-detail').length) showDetails(row);
+      else addToCompare(row);
     });
 
     // 点击对比列行 → 移除
     $('#chose_list').on('click', 'tr.chose_one', function () {
       var key = $(this).attr('data-key');
       writeCompare(readCompare().filter(function (item) {
-        return keyOf(item.name, item.mark) !== key;
+        return item.id !== key;
       }));
       renderCompare();
     });
@@ -566,10 +609,6 @@ $(document).ready(function () {
       if (!readCompare().length) return;
       compareHidden = true;
       setCompareVisible(false);
-    });
-
-    $('#left tbody tr').hover(function () {
-      this.style.cursor = 'pointer';
     });
 
     $('#spinner').fadeOut(300);

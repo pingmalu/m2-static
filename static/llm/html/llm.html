@@ -13,7 +13,7 @@
     <link href="/static/benchmark/css/menu.css?v=20261207f" rel="stylesheet">
     <link href="/static/benchmark/css/component.css?v=20261207s" rel="stylesheet">
     <link href="/static/benchmark/css/style.css?v=20261208i" rel="stylesheet">
-    <link href="/static/llm/css/llm.css?v=20261223a" rel="stylesheet">
+    <link href="/static/llm/css/llm.css?v=20261228b" rel="stylesheet">
     <link href="/static/benchmark/css/theme.css?v=20261216a" rel="stylesheet">
 </head>
 <body>
@@ -98,12 +98,16 @@
                     <span class="s_rank">排名</span><span class="s_name">大模型</span><span class="s_kind">厂商</span><span class="s_mark">得分</span>
                 </div>
                 <div ng-repeat="x in names track by $index" class="search_row" ng-click="addToCompare(x, $event)" title="{{ x.summary }}">
-                    <span class="s_rank">{{ x.rank }}</span><span class="s_name"><i class="vl" llm-vendor-icon="{{ x.vendor }}" aria-hidden="true"></i><span class="s_title">{{ x.title }}</span></span><span class="s_kind" title="{{ x.vendor }}">{{ x.vendor }}</span><span class="s_mark"><span class="s_track"><span class="s_fill" ng-style="{width: (x.width || 0) + '%'}"></span></span><span class="s_num">{{ x.mark | number:2 }}</span></span>
+                    <span class="s_rank">{{ x.rank || "—" }}</span><span class="s_name"><i class="vl" llm-vendor-icon="{{ x.vendor }}" aria-hidden="true"></i><span class="s_title">{{ x.title }}</span></span><span class="s_kind" title="{{ x.vendor }}">{{ x.vendor }}</span><span class="s_mark"><span class="s_track"><span class="s_fill" ng-style="{width: (x.width || 0) + '%'}"></span></span><span class="s_num">{{ x.rank ? (x.mark | number:2) : x.status_label }}</span></span>
                 </div>
             </div>
         </div>
     </div>
 </div><div id="center"></div>
+<dialog id="llm-details" aria-labelledby="llm-detail-title">
+    <form method="dialog"><button aria-label="关闭评分明细">×</button></form>
+    <h3 id="llm-detail-title"></h3><p></p><ul></ul>
+</dialog>
 <div id="chose_list"><table border="0">
 <tbody>
 <tr id="chose_head">
@@ -118,11 +122,11 @@
 <script src="/static/benchmark/js/jquery.ba-throttle-debounce.min.js?v=20261203"></script>
 <script src="/static/benchmark/js/jquery.stickyheader.js?v=20261207s"></script>
 <script src="/static/benchmark/js/compare-pin.js?v=20261208e"></script>
-<script src="/static/llm/js/vendor-logos.js?v=20261210a"></script>
+<script src="/static/llm/js/vendor-logos.js?v=20261228d"></script>
 <script>var callurl = '/api/llm';</script>
     <script src="/static/benchmark/js/fuzzy-search.js?v=20261207a"></script>
-    <script src="/static/llm/js/render-llm.js?v=20261210a"></script>
+    <script src="/static/llm/js/render-llm.js?v=20261228c"></script>
 <script src="/static/benchmark/js/search-panel.js?v=20261207b"></script>
-<script src="/static/llm/js/llm-page.js?v=20261223a"></script>
+<script src="/static/llm/js/llm-page.js?v=20261228b"></script>
 </body>
 </html>
